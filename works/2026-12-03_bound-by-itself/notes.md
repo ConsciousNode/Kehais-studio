@@ -15,3 +15,7 @@ Honest labels: the 2026 BESIII announcement and the physics facts (colour, neutr
 condensate) are real. Every shape, force law and lifetime here is invented, not simulated QCD. Time slowed ~10^23.
 
 It's also a small cousin of Paper 129's geon family: energy held together by its own attraction, no matter required.
+
+Afterward: the closed-loop picture has a real ancestor. Flux-tube models (Isgur & Paton, 1985) treat a glueball as a
+closed loop of colour flux, the closed-string picture of QCD. The beads are a constituent-gluon cartoon on top of it.
+What no picture can show: a real glueball is a quantum state, not a shape.
