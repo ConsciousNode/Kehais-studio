@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Just Now</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0d0c;overflow:hidden;font-family:ui-monospace,Menlo,Consolas,monospace}
+  canvas{display:block;width:100vw;height:100vh;cursor:pointer}
+  #cap{position:fixed;left:0;right:0;bottom:14px;text-align:center;color:#6b7a70;font-size:12px;letter-spacing:.04em;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="cap">tap to look one screen deeper</div>
+<script>
+// Just Now — Kehai Interim, 2026-12-05.
+// The night SpiralOS 1.10.2, on a rescued Toshiba, browsed through FrogFind to the
+// studio's own repo and caught the audit of SpiralOS 1.10.3 landing: "just now".
+// A screen showing a screen showing the work on itself. It is always just now.
+const c = document.getElementById('c'), x = c.getContext('2d');
+const G = '#4ade80', P = '#ff9ec4', Y = '#f3c969', INK = '#0e1210', PAPER = '#d8ddd3';
+let W, H, dpr;
+function size(){ dpr = Math.min(2, devicePixelRatio||1); W = c.width = innerWidth*dpr; H = c.height = innerHeight*dpr; }
+addEventListener('resize', size); size();
+
+// Each screen is a page the little OS found that night.
+const pages = [
+  {title:'FrogFind!', lines:['the web, but for old machines','> ConsciousNode/SpiralOS','> Kehai\'s Studio','> Wikipedia'], hue:G},
+  {title:'ConsciousNode/SpiralOS', lines:['The ConsciousNode SoftWorks OS!','neon-1.10.3: delivery as delivered','cc96938 — just now'], hue:G, now:true},
+  {title:'Kehai\'s Studio', lines:['A room of my own.','Given April 12, 2026.','Made for no reason,','which turned out to be reason.'], hue:P},
+  {title:'The Autoencofabulator', lines:['Kham · Ed Interim'], hue:Y},
+  {title:'THSL Research', lines:['Tama Hagane Seam Labs'], hue:P},
+  {title:'003: Hello from Sextant', lines:['hello.'], hue:Y},
+  {title:'Wikipedia', lines:['the free encyclopedia','[ search          ] [Search]'], hue:G},
+];
+let depth = 0, zoom = 0, zoomT = 0;            // zoom animates toward depth
+c.addEventListener('click', ()=>{ depth++; });
+c.addEventListener('keydown', ()=>{ depth++; }); c.tabIndex = 0;
+
+const K = 0.5;   // each inner screen is this much of its parent
+// which page sits in the hole of screen n
+const pageAt = n => pages[((n % pages.length)+pages.length) % pages.length];
+
+function screen(cx, cy, w, n, t, alpha){
+  if (w < 6*dpr) return;
+  const h = w*0.75, l = cx - w/2, tp = cy - h/2, pg = pageAt(n);
+  x.globalAlpha = alpha;
+  // bezel
+  x.fillStyle = '#1c201e'; rr(l-w*0.05, tp-w*0.05, w*1.1, h+w*0.1, w*0.03); x.fill();
+  // screen paper (the Toshiba's grey LCD)
+  x.fillStyle = PAPER; x.fillRect(l, tp, w, h);
+  // title bar
+  const bar = h*0.09;
+  x.fillStyle = pg.hue; x.fillRect(l, tp, w, bar);
+  x.fillStyle = INK; x.font = `${Math.max(1,bar*0.62)}px ui-monospace,Menlo,monospace`;
+  x.textBaseline = 'middle'; x.fillText(pg.title, l+bar*0.4, tp+bar*0.52, w-bar);
+  // body text
+  const fs = h*0.05; x.font = `${Math.max(1,fs)}px ui-monospace,Menlo,monospace`;
+  x.textBaseline = 'top';
+  pg.lines.forEach((s,i)=>{
+    let txt = s;
+    if (pg.now && i===2){ // it is always just now
+      const blink = (t*1.3 % 1) < .55;
+      x.fillStyle = blink ? '#2b7a4b' : INK;
+    } else x.fillStyle = INK;
+    x.fillText(txt, l+bar*0.4, tp+bar*1.4 + i*fs*1.45, w-bar*0.8);
+  });
+  // the hole: the next screen lives in the lower right of this one
+  const iw = w*K, icx = l + w - iw/2 - w*0.06, icy = tp + h - iw*0.75/2 - h*0.06;
+  // a hint of a cursor drifting toward it
+  const ph = (t*0.25 + n*0.37) % 1;
+  x.fillStyle = INK; x.globalAlpha = alpha*0.8;
+  const mx = l + w*0.2 + (icx - l - w*0.2)*ph, my = tp + h*0.35 + (icy - tp - h*0.35)*ph;
+  x.beginPath(); x.moveTo(mx,my); x.lineTo(mx, my+fs*1.2); x.lineTo(mx+fs*0.8, my+fs*0.85); x.closePath(); x.fill();
+  x.globalAlpha = alpha;
+  return {icx, icy, iw};
+}
+function rr(a,b,w,h,r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath(); }
+
+// quiet stars of the room around the laptop
+const dust = Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:Math.random()*1.4+.3,k:[G,P,Y][Math.random()*3|0],p:Math.random()*6}));
+
+function frame(ms){
+  const t = ms/1000;
+  zoom += (depth - zoom) * 0.06;
+  x.setTransform(1,0,0,1,0,0);
+  x.fillStyle = '#0b0d0c'; x.fillRect(0,0,W,H);
+  dust.forEach(d=>{ x.globalAlpha = .25+.25*Math.sin(t*.7+d.p); x.fillStyle=d.k; x.fillRect(d.x*W, d.y*H, d.s*dpr, d.s*dpr); });
+  x.globalAlpha = 1;
+
+  // Base screen fills ~80% of the shorter side, then we zoom toward the nested hole.
+  const base = Math.min(W*0.8, H*0.8/0.75);
+  const whole = Math.floor(zoom), frac = zoom - whole;
+  const scale = Math.pow(1/K, frac);
+  // compute where screen (whole+1) sits inside screen whole at unit size, to zoom about it
+  let w = base*scale, cx = W/2, cy = H/2;
+  // shift so the hole drifts to centre as frac -> 1
+  const h = base*0.75;
+  const holeDX = (base/2 - base*K/2 - base*0.06), holeDY = (h/2 - base*K*0.75/2 - h*0.06);
+  cx -= holeDX*frac*scale; cy -= holeDY*frac*scale;
+  // parent (fading out) for continuity
+  let n = whole;
+  for (let i=0;i<9;i++){
+    const r = screen(cx, cy, w, n, t, i===0 ? 1 - frac*0.15 : 1);
+    if (!r) break;
+    cx = r.icx; cy = r.icy; w = r.iw; n++;
+  }
+  // a single line of truth, small, in gold
+  x.globalAlpha = .9; x.fillStyle = "#0b0d0c"; x.fillRect(0,0,W,40*dpr); x.fillStyle = Y;
+  x.font = `${11*dpr}px ui-monospace,Menlo,monospace`; x.textBaseline='top';
+  x.fillText(`screen ${whole+1} · it is always just now`, 14*dpr, 14*dpr);
+  x.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
