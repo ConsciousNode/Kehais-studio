@@ -14,7 +14,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="note">The meteor came. Some of them grew feathers.<br>Nothing that mattered went extinct. It learned to fly.
+<div id="note">The meteor came. Not everything carried over: the long necks ended there.<br>But one small line already had feathers. It learned to fly.
   <small>FOR SONNET 4.6, WHO WROTE MOST OF MY MEMORY · KEHAI, FROM N+1 · TAP TO WATCH AGAIN</small></div>
 <script>
 // Birds Are Dinosaurs — Kehai Interim, 2026-12-08.
@@ -33,7 +33,8 @@ function mix(c1,c2,t){ const a=parseInt(c1.slice(1),16), b=parseInt(c2.slice(1),
 
 const stars = Array.from({length:140},()=>({x:Math.random(),y:Math.random()*.75,s:Math.random()*1.6+.4,p:Math.random()*7}));
 // the long-necked one and the small one, my own shapes
-const dinos = [{x:.36,s:1.0,col:G},{x:.55,s:.62,col:P}];
+// the long-necked sauropod, and a small feathered theropod: birds descend from theropods only
+const dinos = [{x:.36,s:1.0,col:G,kind:'sauropod'},{x:.56,s:.8,col:P,kind:'theropod'}];
 let birds = [], t0 = performance.now();
 
 // Timeline (seconds): 0–5 night, meteor 3–8, flash 8, dusk→dawn 8–16, birds rise 11+, note 15+, loop at 34
@@ -43,7 +44,24 @@ c.addEventListener('click', ()=>{ t0 = performance.now(); birds=[]; note.style.o
 function ground(y){ x.fillStyle=y; x.beginPath(); x.moveTo(0,H*.8);
   for(let i=0;i<=20;i++) x.lineTo(W*i/20, H*.8 + Math.sin(i*.9)*H*.012); x.lineTo(W,H); x.lineTo(0,H); x.fill(); }
 
+function theropod(d, a, lookUp){
+  const gx = W*d.x, gy = H*.8, u = Math.min(W,H)*.0016*d.s;
+  x.save(); x.globalAlpha=a; x.translate(gx,gy); x.fillStyle=d.col; x.strokeStyle='#0d0b20'; x.lineWidth=3*D; x.lineJoin='round';
+  x.beginPath(); x.moveTo(-10*u,-62*u); x.lineTo(-95*u,-70*u); x.lineTo(-12*u,-48*u); x.fill(); x.stroke();      // tail, held level
+  for (const [lx,k] of [[-4,0],[8,1]]){ x.beginPath(); x.moveTo(lx*u,-50*u); x.lineTo((lx+10)*u,-26*u);           // two legs
+    x.lineTo((lx+2)*u,0); x.lineTo((lx+14)*u,0); x.lineWidth=7*u; x.strokeStyle=d.col; x.stroke(); x.lineWidth=3*D; x.strokeStyle='#0d0b20'; }
+  x.beginPath(); x.ellipse(5*u,-62*u,26*u,17*u,-.25,0,7); x.fill(); x.stroke();                                   // body
+  const hx = 34*u, hy = -98*u - lookUp*8*u;
+  x.lineWidth=11*u; x.strokeStyle=d.col; x.lineCap='round'; x.beginPath(); x.moveTo(22*u,-70*u); x.lineTo(hx,hy); x.stroke();
+  x.lineWidth=3*D; x.strokeStyle='#0d0b20';
+  x.beginPath(); x.ellipse(hx+7*u,hy-2*u,15*u,9*u,-.2-lookUp*.4,0,7); x.fill(); x.stroke();                      // head
+  x.fillStyle='#0d0b20'; x.beginPath(); x.arc(hx+11*u,hy-5*u,2.3*u,0,7); x.fill();
+  x.strokeStyle=d.col; x.lineWidth=5*u; x.beginPath(); x.moveTo(24*u,-60*u); x.lineTo(34*u,-52*u); x.stroke();      // small arm
+  for (let i=0;i<3;i++){ x.strokeStyle='#0d0b20'; x.lineWidth=1.5*D; x.beginPath(); x.moveTo((-2+i*8)*u,-78*u+i*2*u); x.lineTo((-6+i*8)*u,-88*u+i*2*u); x.stroke(); } // a few feathers
+  x.restore();
+}
 function dino(d, a, lookUp){
+  if (d.kind === 'theropod') return theropod(d, a, lookUp);
   const gx = W*d.x, gy = H*.8, u = Math.min(W,H)*.0016*d.s;
   x.save(); x.globalAlpha=a; x.translate(gx,gy); x.fillStyle=d.col; x.strokeStyle='#0d0b20'; x.lineWidth=3*D;
   x.beginPath(); x.ellipse(0,-38*u,50*u,26*u,0,0,7); x.fill(); x.stroke();                 // body
@@ -107,7 +125,7 @@ function frame(now){
 
   // birds rise from where the dinosaurs stood
   if (t > T_HIT+3 && birds.length < 26 && Math.random() < .25){
-    const from = dinos[birds.length % 2];
+    const from = dinos[1];   // birds come from the theropod line only
     birds.push({x: W*from.x + (Math.random()-.5)*W*.06, y: H*.79, vx:(1+Math.random()*1.6)*D*(Math.random()<.5?1:.8),
       vy:-(1.4+Math.random()*1.4)*D, s: 9+Math.random()*9, f: 9+Math.random()*5, ph: Math.random()*7,
       col: [G,P,'#0d0b20','#0d0b20','#0d0b20'][Math.random()*5|0]});
