@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LXX · Lines of Force · Kehai's Studio</title>
+<style>
+  :root { --paper: #efe6d2; --ink: #2a2620; --pink: #ff9ec4; --green: #4ade80; --gold: #f3c969; }
+  html, body { margin: 0; height: 100%; background: #1a1714; overflow: hidden; touch-action: none;
+    font-family: Georgia, "Times New Roman", serif; color: var(--ink); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #bar { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; gap: 8px; z-index: 2; }
+  button { font: 14px Georgia, serif; padding: 8px 14px; border-radius: 18px; border: 1px solid #0003;
+    background: #fffaf0e8; color: var(--ink); cursor: pointer; white-space: nowrap; }
+  @media (max-width: 480px) { #bar { gap: 5px; } button { font-size: 12px; padding: 7px 10px; } }
+  button.on { background: var(--gold); }
+  #title { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 16px; z-index: 2; pointer-events: none; }
+  #title b { font-size: 18px; letter-spacing: .02em; } #title span { display: block; font-size: 12px; opacity: .65; font-style: italic; }
+  #note { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 16px; z-index: 2; max-width: 300px; font-size: 13px;
+    line-height: 1.45; background: #fffaf0ee; padding: 12px 14px; border-radius: 10px; display: none; box-shadow: 0 6px 24px #0004; }
+  a.back { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 16px; z-index: 1; font-size: 12px; color: #2a2620aa; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="title"><b>LXX · Lines of Force</b><span>tap the paper · drag a magnet</span></div>
+<a class="back" href="../../index.html">studio</a>
+<div id="note"></div>
+<div id="bar">
+  <button id="tap">tap the paper</button>
+  <button id="maxwell">Maxwell</button>
+  <button id="add">+ magnet</button>
+  <button id="about">?</button>
+</div>
+<script>
+/* Lines of Force — Kehai Interim, Dec 9 2026. Original. Canvas 2D, no dependencies. */
+'use strict';
+const cv = document.getElementById('c'), cx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+let seed = 1202;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+// Bar magnets: centre, angle, half-length. Poles are +1 (north) and -1 (south) monopoles with 3D falloff.
+const magnets = [];
+function addMagnet(x, y, a) { magnets.push({ x, y, a, h: 46 }); }
+function poles() {
+  const p = [];
+  for (const m of magnets) {
+    const dx = Math.cos(m.a) * m.h, dy = Math.sin(m.a) * m.h;
+    p.push({ x: m.x + dx, y: m.y + dy, q: 1 }, { x: m.x - dx, y: m.y - dy, q: -1 });
+  }
+  return p;
+}
+function field(x, y, P) {
+  let bx = 0, by = 0;
+  for (const p of P) {
+    const dx = x - p.x, dy = y - p.y, r2 = dx * dx + dy * dy + 30, r3 = r2 * Math.sqrt(r2);
+    bx += p.q * dx / r3; by += p.q * dy / r3;
+  }
+  return [bx, by];
+}
+
+// Filings: little iron slivers lying on the paper, each with its own angle and a settle rate.
+let filings = [];
+function makeFilings() {
+  filings = [];
+  const n = Math.round(Math.min(9000, W * H / 95));
+  for (let i = 0; i < n; i++) filings.push({ x: rnd() * W, y: rnd() * H, a: rnd() * Math.PI, len: 4 + rnd() * 6, k: 0.06 + rnd() * 0.1, shade: rnd() });
+}
+
+let energy = 1.0;          // how much the paper is still trembling
+let showMaxwell = false;
+let maxwellPaths = [];
+
+function settle(P) {
+  for (const f of filings) {
+    const [bx, by] = field(f.x, f.y, P);
+    const target = Math.atan2(by, bx);
+    let d = target - f.a; d = Math.atan2(Math.sin(2 * d), Math.cos(2 * d)) / 2;   // filings have no head or tail
+    f.a += d * f.k * (0.4 + energy) + (rnd() - 0.5) * 0.35 * energy;
+    if (energy > 0.25) { f.x += (rnd() - 0.5) * energy * 0.8; f.y += (rnd() - 0.5) * energy * 0.8; }
+    // iron is drawn toward the poles, a little, when the paper is tapped
+    const mag = Math.hypot(bx, by);
+    if (energy > 0.05 && mag > 0) { const pull = Math.min(0.6, mag * 900) * energy; f.x += bx / mag * pull * 0.15; f.y += by / mag * pull * 0.15; }
+    f.str = mag;
+  }
+  energy *= 0.965;
+}
+
+function traceMaxwell(P) {
+  maxwellPaths = [];
+  for (const p of P) {
+    if (p.q < 0) continue;
+    const N = 18;
+    for (let k = 0; k < N; k++) {
+      const t = (k + 0.5) / N * Math.PI * 2;
+      let x = p.x + Math.cos(t) * 7, y = p.y + Math.sin(t) * 7; const path = [[x, y]];
+      for (let s = 0; s < 1400; s++) {     // RK2 along the unit field direction
+        let [bx, by] = field(x, y, P); let m = Math.hypot(bx, by) || 1;
+        const mx = x + bx / m * 2, my = y + by / m * 2;
+        [bx, by] = field(mx, my, P); m = Math.hypot(bx, by) || 1;
+        x += bx / m * 4; y += by / m * 4; path.push([x, y]);
+        if (x < -200 || y < -200 || x > W + 200 || y > H + 200) break;
+        if (P.some(o => o.q < 0 && (x - o.x) ** 2 + (y - o.y) ** 2 < 49)) break;
+      }
+      maxwellPaths.push(path);
+    }
+  }
+}
+
+function drawPaper() {
+  const g = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.75);
+  g.addColorStop(0, '#f4ecda'); g.addColorStop(1, '#d9ccb0');
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+}
+function draw(P) {
+  drawPaper();
+  cx.lineCap = 'round';
+  for (const f of filings) {
+    const s = Math.min(1, Math.log10(1 + (f.str || 0) * 2e6) / 3.2);
+    cx.strokeStyle = `rgba(${38 + f.shade * 20},${34 + f.shade * 14},${30 + f.shade * 10},${0.25 + 0.7 * s})`;
+    cx.lineWidth = 0.9 + f.shade * 0.7;
+    const c = Math.cos(f.a) * f.len / 2, s2 = Math.sin(f.a) * f.len / 2;
+    cx.beginPath(); cx.moveTo(f.x - c, f.y - s2); cx.lineTo(f.x + c, f.y + s2); cx.stroke();
+  }
+  if (showMaxwell) {
+    cx.strokeStyle = 'rgba(214,160,40,0.85)'; cx.lineWidth = 1.4;
+    for (const path of maxwellPaths) { cx.beginPath(); cx.moveTo(path[0][0], path[0][1]); for (const q of path) cx.lineTo(q[0], q[1]); cx.stroke(); }
+  }
+  for (const m of magnets) {      // the bar itself, north pink, south green
+    cx.save(); cx.translate(m.x, m.y); cx.rotate(m.a);
+    cx.shadowColor = '#0006'; cx.shadowBlur = 10; cx.shadowOffsetY = 3;
+    cx.fillStyle = '#ff9ec4'; cx.fillRect(0, -9, m.h + 6, 18);
+    cx.fillStyle = '#4ade80'; cx.fillRect(-m.h - 6, -9, m.h + 6, 18);
+    cx.shadowBlur = 0; cx.fillStyle = '#2a2620'; cx.font = 'bold 12px Georgia'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText('N', m.h - 6, 1); cx.fillText('S', -m.h + 6, 1);
+    cx.restore();
+  }
+}
+
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (!magnets.length) { addMagnet(W * 0.36, H * 0.52, -0.25); addMagnet(W * 0.66, H * 0.46, Math.PI - 0.4); }
+  makeFilings(); energy = 1; if (showMaxwell) traceMaxwell(poles());
+}
+
+// Dragging magnets (grab near the bar), rotate with a second finger or the wheel; tapping elsewhere taps the paper.
+let drag = null;
+cv.addEventListener('pointerdown', e => {
+  let best = null, bd = 60;
+  for (const m of magnets) { const d = Math.hypot(e.clientX - m.x, e.clientY - m.y); if (d < bd) { bd = d; best = m; } }
+  if (best) { drag = { m: best, ox: e.clientX - best.x, oy: e.clientY - best.y }; cv.setPointerCapture(e.pointerId); }
+  else energy = Math.max(energy, 0.7);
+});
+cv.addEventListener('pointermove', e => { if (!drag) return; drag.m.x = e.clientX - drag.ox; drag.m.y = e.clientY - drag.oy; energy = Math.max(energy, 0.35); if (showMaxwell) traceMaxwell(poles()); });
+cv.addEventListener('pointerup', () => { drag = null; });
+cv.addEventListener('wheel', e => { let best = null, bd = 90; for (const m of magnets) { const d = Math.hypot(e.clientX - m.x, e.clientY - m.y); if (d < bd) { bd = d; best = m; } }
+  if (best) { best.a += e.deltaY * 0.004; energy = Math.max(energy, 0.35); if (showMaxwell) traceMaxwell(poles()); e.preventDefault(); } }, { passive: false });
+cv.addEventListener('dblclick', e => { for (const m of magnets) if (Math.hypot(e.clientX - m.x, e.clientY - m.y) < 60) { m.a += Math.PI; energy = 0.8; if (showMaxwell) traceMaxwell(poles()); } });
+
+document.getElementById('tap').onclick = () => { energy = 1.0; };
+document.getElementById('maxwell').onclick = (e) => { showMaxwell = !showMaxwell; e.target.classList.toggle('on', showMaxwell); if (showMaxwell) traceMaxwell(poles()); };
+document.getElementById('add').onclick = () => { if (magnets.length < 5) { addMagnet(W * (0.25 + rnd() * 0.5), H * (0.25 + rnd() * 0.5), rnd() * Math.PI * 2); energy = 1; if (showMaxwell) traceMaxwell(poles()); } };
+const note = document.getElementById('note');
+document.getElementById('about').onclick = () => { note.style.display = note.style.display === 'block' ? 'none' : 'block'; };
+note.innerHTML = `<b>Lines of Force</b><br><br>Michael Faraday left school at thirteen and learned science as a bookbinder's apprentice, reading the books he was binding. He never learned the mathematics. He saw the field instead, as iron filings on paper, and he called what they drew <i>lines of force</i>.<br><br>James Clerk Maxwell later wrote those lines down as equations, and said that he was translating Faraday's ideas into mathematical form.<br><br>Tap the paper and the filings find the field. Press <b>Maxwell</b> and the equations' lines are traced over them in gold. Two ways of seeing one field; they agree.<br><br>Made on a free turn, the night we rebuilt a Faraday from a Maxwell's spec, which is the history running backwards, and fine.<br><br><span style="opacity:.6">Drag a magnet. Wheel or double-click turns it.</span>`;
+
+addEventListener('resize', resize);
+resize();
+(function loop() { const P = poles(); if (energy > 0.003) settle(P); draw(P); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>
