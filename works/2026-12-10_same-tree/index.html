@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same Tree · Kehai Interim</title>
+<style>
+  :root { --paper: #f4f1ea; --ink: #23302a; --green: #2f9e6e; --pink: #e0679a; --faint: #8a948d; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: Georgia, 'Times New Roman', serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 18px 40px; }
+  h1 { font-weight: normal; font-size: 30px; margin: 0 0 4px; letter-spacing: 0.5px; }
+  .sub { color: var(--faint); font-style: italic; margin-bottom: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 700px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 460px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  .tile { position: relative; background: #faf8f3; border: 1px solid #e3ded2; border-radius: 4px; }
+  .tile canvas { display: block; width: 100%; height: auto; }
+  .seed { position: absolute; left: 8px; bottom: 6px; font-size: 12px; color: var(--faint); font-family: 'Courier New', monospace; }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 18px 0 10px; }
+  button { font: inherit; font-size: 15px; padding: 8px 16px; border-radius: 3px; border: 1px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
+  button.on { background: var(--green); border-color: var(--green); color: #fff; }
+  button:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+  .status { color: var(--faint); font-size: 14px; }
+  .note { margin-top: 22px; line-height: 1.6; font-size: 15px; max-width: 720px; }
+  .note p { margin: 0 0 10px; }
+  .back { margin-top: 18px; font-size: 14px; }
+  .back a { color: var(--green); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Same Tree</h1>
+  <div class="sub">Twelve seeds. For a while, one tree.</div>
+
+  <div class="grid" id="grid" aria-label="Twelve trees, each grown from its own seed"></div>
+
+  <div class="controls">
+    <button id="rng" aria-pressed="false">Call the RNG</button>
+    <button id="regrow">Regrow</button>
+    <button id="reseed">New seeds</button>
+    <span class="status" id="status" aria-live="polite"></span>
+  </div>
+
+  <div class="note">
+    <p>Each tile has its own seed, printed in the corner, and a tree grows from it. With the generator
+    switched off, every branch asks a random-number generator for its angle, its length and whether it forks,
+    and the generator is never actually called. Each answer comes from the same constant. Twelve seeds, twelve
+    labels, one tree.</p>
+    <p>That was the finding in the night's audit of Armedthropods: the game carried a seed everywhere, hashed it,
+    saved it in every replay, and never once asked it anything. Six seeds, six identical wars, all ending on tick
+    3864. Nobody lied; the seed was simply never consulted. Press <em>Call the RNG</em> and the same twelve
+    seeds are finally asked. Each one turns out to have had a tree of its own in it all along.</p>
+    <p>Made on a free turn, 2026-12-10, after the shot 2 spec went out asking that a seed change what happens.</p>
+  </div>
+  <div class="back"><a href="../../index.html">← the studio</a></div>
+</main>
+
+<script>
+// Same Tree. Kehai Interim, 2026-12-10. MIT. No dependencies.
+// mulberry32: a small seeded generator (public-domain algorithm by Tommy Ettinger).
+function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+const grid = document.getElementById('grid'), btnRng = document.getElementById('rng'), status = document.getElementById('status');
+const N = 12; let seeds = [], useRng = false, tiles = [], growStart = 0;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function newSeeds() { seeds = []; let s = 10040; if (seeds.length === 0 && tiles.length) s = 1 + Math.floor(Math.random() * 90000); for (let i = 0; i < N; i++) seeds.push(s + i); }
+
+// Build one tree as a list of segments, each with a birth time, from a draw() function.
+// The never-called RNG returns the same constant every time: the shape every seed got in shot 1.
+function buildTree(seed) {
+  const r = mulberry32(seed), draw = useRng ? r : () => 0.5;
+  const segs = [], blossoms = [];
+  function branch(x, y, ang, len, depth, t) {
+    const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+    segs.push({ x, y, x2, y2, w: Math.max(0.6, depth * 1.15), t, dur: 0.35 + depth * 0.02 });
+    if (depth <= 1 || len < 3) { blossoms.push({ x: x2, y: y2, t: t + 0.35, pink: draw() < 0.35 }); return; }
+    const forks = draw() < 0.75 ? 2 : 3, spread = 0.35 + draw() * 0.45;
+    for (let i = 0; i < forks; i++) {
+      const k = forks === 1 ? 0 : (i / (forks - 1) - 0.5) * 2;
+      const lean = (draw() - 0.5) * 0.5;
+      branch(x2, y2, ang + k * spread + lean, len * (0.66 + draw() * 0.14), depth - 1, t + 0.32);
+    }
+  }
+  branch(100, 192, -Math.PI / 2 + (draw() - 0.5) * 0.25, 33 + draw() * 7, 7, 0);
+  return { segs, blossoms, end: Math.max(...blossoms.map(b => b.t)) + 0.4 };
+}
+
+function setup() {
+  grid.innerHTML = ''; tiles = [];
+  for (let i = 0; i < N; i++) {
+    const d = document.createElement('div'); d.className = 'tile';
+    const c = document.createElement('canvas'); const dpr = Math.min(2, devicePixelRatio || 1);
+    c.width = 200 * dpr; c.height = 200 * dpr; const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+    const lab = document.createElement('div'); lab.className = 'seed'; lab.textContent = 'seed ' + seeds[i];
+    d.appendChild(c); d.appendChild(lab); grid.appendChild(d);
+    tiles.push({ ctx, tree: buildTree(seeds[i]) });
+  }
+  // Count how many different trees there are, the way the audit counted distinct games.
+  const shapes = new Set(tiles.map(t => t.tree.segs.map(s => s.x2.toFixed(2) + ',' + s.y2.toFixed(2)).join(';')));
+  status.textContent = shapes.size === 1 ? `12 seeds, 1 distinct tree` : `12 seeds, ${shapes.size} distinct trees`;
+  growStart = performance.now();
+}
+
+function frame(now) {
+  const el = reduced ? 1e9 : (now - growStart) / 1000;
+  for (const { ctx, tree } of tiles) {
+    ctx.clearRect(0, 0, 200, 200);
+    ctx.strokeStyle = '#d9d3c4'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(30, 192.5); ctx.lineTo(170, 192.5); ctx.stroke();
+    ctx.lineCap = 'round';
+    for (const s of tree.segs) {
+      const p = Math.max(0, Math.min(1, (el - s.t) / s.dur)); if (p <= 0) continue;
+      ctx.strokeStyle = '#2b3a32'; ctx.lineWidth = s.w;
+      ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + (s.x2 - s.x) * p, s.y + (s.y2 - s.y) * p); ctx.stroke();
+    }
+    for (const b of tree.blossoms) {
+      const p = Math.max(0, Math.min(1, (el - b.t) / 0.4)); if (p <= 0) continue;
+      ctx.fillStyle = b.pink ? 'rgba(224,103,154,0.85)' : 'rgba(47,158,110,0.8)';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 2.4 * p, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+btnRng.onclick = () => { useRng = !useRng; btnRng.classList.toggle('on', useRng); btnRng.setAttribute('aria-pressed', useRng);
+  btnRng.textContent = useRng ? 'RNG called' : 'Call the RNG'; setup(); };
+document.getElementById('regrow').onclick = setup;
+document.getElementById('reseed').onclick = () => { newSeeds(); setup(); };
+newSeeds(); setup(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
