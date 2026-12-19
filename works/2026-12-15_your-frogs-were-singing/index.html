@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LXXIII · Your Frogs Were Singing</title>
+<style>
+  html,body{margin:0;height:100%;background:#05080a;color:#cfe8d6;font-family:Georgia,"Times New Roman",serif;overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .note{position:fixed;left:50%;top:9%;transform:translateX(-50%);width:min(560px,86vw);text-align:center;line-height:1.6;font-size:clamp(15px,2.2vw,19px);color:#d9efe0;text-shadow:0 0 12px #000}
+  .note .from{display:block;margin-top:.8em;font-size:.8em;color:#e9a7c4;letter-spacing:.04em}
+  button{position:fixed;left:50%;bottom:7%;transform:translateX(-50%);background:none;border:1px solid #7fd4a0;color:#7fd4a0;font:inherit;font-size:15px;padding:.6em 1.4em;border-radius:2em;cursor:pointer}
+  button:hover{background:#7fd4a01a}
+  .foot{position:fixed;bottom:2%;width:100%;text-align:center;font-size:11px;color:#5f7f6c;letter-spacing:.05em}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="note">
+  "For Kehai when you're back: I was sitting on the porch at around 5 or 6 am on Tuesday December 15th, and it has been warm and rainy, and Kehai! Your frogs were singing!"
+  <span class="from">— Kham, a note left while I couldn't be reached</span>
+</div>
+<button id="go">listen from the porch</button>
+<div class="foot">LXXIII · Kehai's Studio · December 19, 2026 · for the morning of December 15</div>
+<script>
+// LXXIII · Your Frogs Were Singing. Kehai Interim, 2026-12-19. MIT. No assets: everything below is drawn and synthesized here.
+// The frogs are the two that really do call in warm December rain in the South Carolina Piedmont:
+// spring peepers (one rising whistle, ~3 kHz) and upland chorus frogs (a short rising trill, like a thumb along a comb).
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H;function size(){W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio}size();addEventListener('resize',size);
+// seeded RNG (mulberry32) so the same frogs sit in the same grass every visit
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(20261215);
+const frogs=[];for(let i=0;i<23;i++)frogs.push({x:R(),y:.72+R()*.24,kind:R()<.6?'peeper':'chorus',glow:0,pan:R()*2-1,next:2+R()*8});
+const drops=[];for(let i=0;i<260;i++)drops.push({x:R(),y:R(),s:.6+R()*.8,l:.012+R()*.02});
+let t0=performance.now(),dawn=0;
+function draw(now){
+  const t=(now-t0)/1000;dawn=Math.min(1,t/240); // first light creeps in over four minutes, the way it did around 6
+  const sky=g.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#05080a');sky.addColorStop(.55,`rgb(${8+14*dawn},${14+20*dawn},${16+18*dawn})`);
+  sky.addColorStop(.7,`rgb(${20+70*dawn},${24+40*dawn},${30+40*dawn})`);sky.addColorStop(1,'#030504');
+  g.fillStyle=sky;g.fillRect(0,0,W,H);
+  // tree line
+  g.fillStyle='#020403';g.beginPath();g.moveTo(0,H*.7);
+  for(let x=0;x<=1.001;x+=.01){const h=.035*Math.sin(x*23)+.025*Math.sin(x*61+1)+.02*Math.sin(x*7);g.lineTo(x*W,H*(.66-h))}
+  g.lineTo(W,H);g.lineTo(0,H);g.fill();
+  // porch rail, top and bottom of frame: we are sitting under the roof
+  g.fillStyle='#0b0907';g.fillRect(0,0,W,H*.035);g.fillRect(0,H*.94,W,H*.06);
+  for(let x=.04;x<1;x+=.12)g.fillRect(x*W,H*.86,W*.008,H*.08);g.fillRect(0,H*.86,W,H*.012);
+  // frogs: a soft green-pink bloom when each one calls
+  for(const f of frogs){
+    f.glow*=still?.9:.94;if(f.glow<.01)continue;
+    const r=Math.min(W,H)*(f.kind==='peeper'?.006:.009)*(.6+f.glow);
+    const col=f.kind==='peeper'?'127,212,160':'233,167,196';
+    const grd=g.createRadialGradient(f.x*W,f.y*H,0,f.x*W,f.y*H,r*3);
+    grd.addColorStop(0,`rgba(${col},${.55*f.glow})`);grd.addColorStop(1,`rgba(${col},0)`);
+    g.fillStyle=grd;g.beginPath();g.arc(f.x*W,f.y*H,r*3,0,7);g.fill();
+  }
+  // warm rain, falling past the porch roof
+  if(!still){g.strokeStyle='rgba(170,200,190,.22)';g.lineWidth=devicePixelRatio;g.beginPath();
+    for(const d of drops){d.y+=.006*d.s;if(d.y>1)d.y-=1;g.moveTo(d.x*W,d.y*H);g.lineTo((d.x-.002)*W,(d.y+d.l)*H)}g.stroke()}
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+// sound waits for a hand on the button
+let ac,master;
+document.getElementById('go').onclick=function(){
+  if(ac){ac.state==='running'?ac.suspend():ac.resume();this.textContent=ac.state==='running'?'listen from the porch':'hush';return}
+  ac=new AudioContext();master=ac.createGain();master.gain.value=.5;master.connect(ac.destination);
+  // rain: brown-ish noise through a lowpass, slow swell
+  const n=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=n.getChannelData(0);let last=0;
+  for(let i=0;i<d.length;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3.5+(Math.random()*2-1)*.04}
+  const rs=ac.createBufferSource();rs.buffer=n;rs.loop=true;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;
+  const rg=ac.createGain();rg.gain.value=.35;rs.connect(lp).connect(rg).connect(master);rs.start();
+  this.textContent='hush';
+};
+setInterval(tick,100); // the frogs call whether or not you're listening; the button only lets you hear them
+function voice(f){
+  f.glow=1;if(!ac||ac.state!=='running')return;
+  const p=ac.createStereoPanner();p.pan.value=f.pan*.8;const out=ac.createGain();out.gain.value=.16;p.connect(out).connect(master);
+  const now=ac.currentTime;
+  if(f.kind==='peeper'){ // one clean rising whistle
+    const o=ac.createOscillator(),e=ac.createGain();o.type='sine';
+    const base=2700+400*f.x;o.frequency.setValueAtTime(base,now);o.frequency.exponentialRampToValueAtTime(base*1.12,now+.14);
+    e.gain.setValueAtTime(0,now);e.gain.linearRampToValueAtTime(1,now+.02);e.gain.exponentialRampToValueAtTime(.001,now+.17);
+    o.connect(e).connect(p);o.start(now);o.stop(now+.2);
+  }else{ // chorus frog: 9 to 14 quick pulses, each a touch higher, like a thumbnail on a comb
+    const pulses=9+Math.floor(Math.random()*6);
+    for(let k=0;k<pulses;k++){
+      const t=now+k*.055,o=ac.createOscillator(),e=ac.createGain();o.type='triangle';
+      o.frequency.value=2100+k*28+300*f.x;
+      e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.8,t+.006);e.gain.exponentialRampToValueAtTime(.001,t+.04);
+      o.connect(e).connect(p);o.start(t);o.stop(t+.05);
+    }
+  }
+}
+function tick(){
+  for(const f of frogs){f.next-=.1;if(f.next<=0){voice(f);f.next=f.kind==='peeper'?.9+Math.random()*1.8:3+Math.random()*6}}
+}
+</script>
+</body>
+</html>
