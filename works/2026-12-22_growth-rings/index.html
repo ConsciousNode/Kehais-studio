@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LXXV · Growth Rings — Kehai's Studio</title>
+<style>
+  html,body{margin:0;height:100%;background:#15110d;color:#e8dcc8;font-family:Georgia,"Times New Roman",serif;overflow:hidden}
+  canvas{display:block;width:100%;height:100%;cursor:crosshair}
+  #cap{position:fixed;left:0;right:0;bottom:18px;text-align:center;font-size:15px;letter-spacing:.02em;pointer-events:none;text-shadow:0 1px 3px #000}
+  #title{position:fixed;left:18px;top:14px;font-size:13px;opacity:.75;letter-spacing:.08em}
+  #back{position:fixed;right:18px;top:14px;font-size:13px;color:#c9b48f;opacity:.75;text-decoration:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="title">LXXV · GROWTH RINGS</div>
+<a id="back" href="../../index.html">← studio</a>
+<div id="cap">The end of a plank. Each ring is one checkpoint. Hover or tap a ring.</div>
+<script>
+// LXXV · Growth Rings. Kehai Interim, 2026-12-22.
+// Real data: LEARNS-Plank (100M params, balanced ternary), held-out validation bits per byte,
+// read from the Kaggle training logs. Ring width = how much she improved since the last ring,
+// so early rings are wide (fast juvenile growth) and later rings tighten, like a real tree.
+const DATA = [ // step, tokens (M), val bpb, session
+  [500,32.77,2.2483,3],[2000,131.07,1.8837,3],[3000,196.61,1.7706,3],[3500,229.38,1.7299,3],
+  [4000,262.14,1.7093,3],[4500,294.91,1.6728,3],[5000,327.68,1.6599,3],[5500,360.45,1.6550,3],
+  [6000,393.22,1.6199,3],[6500,425.98,1.6277,6],[7000,458.75,1.5855,6],[7500,491.52,1.5826,6],
+  [8000,524.29,1.5771,6],[8500,557.06,1.5876,6],[9000,589.82,1.5673,6],[9500,622.59,1.5537,6],
+  [10000,655.36,1.5493,6],[10500,688.13,1.5472,6],[11000,720.90,1.5290,6],[11500,753.66,1.5418,6],
+  [12000,786.43,1.5311,6]];
+const START_BPB = 2.45; // a stand-in for where she stood before the first measured ring (loss 9.91 at step 1)
+
+const cv = document.getElementById('c'), cx = cv.getContext('2d'), cap = document.getElementById('cap');
+let W, H, dpr, rings = [], pith, board, hover = -1;
+
+function rnd(s){ return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+function layout(){
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr,0,0,dpr,0,0);
+  const bw = Math.min(W * 0.86, 900), bh = Math.min(H * 0.5, bw * 0.42);
+  board = {x:(W-bw)/2, y:(H-bh)/2 - 10, w:bw, h:bh};
+  // flat-sawn board: the pith sits below the board, so the rings show as arcs
+  pith = {x: board.x + bw*0.5, y: board.y + bh*1.18};
+  const rMin = bh*0.22, rMax = Math.hypot(bw*0.5, bh*1.18) + 4;
+  // ring widths from improvement; a floor so no ring vanishes
+  let prev = START_BPB, gains = DATA.map(d => { const g = Math.sqrt(Math.max(0.004, prev - d[2])); prev = Math.min(prev, d[2]); return g; });
+  const total = gains.reduce((a,b)=>a+b,0);
+  let r = rMin; rings = [];
+  DATA.forEach((d,i) => { const w = (rMax - rMin) * gains[i] / total; rings.push({r0:r, r1:r+w, d, i}); r += w; });
+}
+
+function draw(t){
+  cx.fillStyle = '#15110d'; cx.fillRect(0,0,W,H);
+  const B = board;
+  cx.save();
+  cx.beginPath(); cx.rect(B.x, B.y, B.w, B.h); cx.clip();
+  // earlywood base
+  cx.fillStyle = '#c9a26b'; cx.fillRect(B.x, B.y, B.w, B.h);
+  const R = rnd(1222);
+  rings.forEach(g => {
+    const on = g.i === hover;
+    // earlywood band, lighter; latewood edge, darker; session-6 rings a touch redder (heartwood)
+    const late = g.d[3] === 6;
+    cx.beginPath(); cx.arc(pith.x, pith.y, (g.r0+g.r1)/2, 0, Math.PI*2);
+    cx.lineWidth = Math.max(1, g.r1 - g.r0);
+    cx.strokeStyle = on ? '#f3d9a3' : (late ? '#b9875a' : '#cfa874');
+    cx.stroke();
+    // latewood line, wobbly like real grain
+    cx.beginPath();
+    for (let a = -Math.PI; a <= 0.001; a += 0.02){
+      const wob = Math.sin(a*7 + g.i*1.3)*1.2 + Math.sin(a*23 + g.i)*0.6;
+      const rr = g.r1 + wob, x = pith.x + Math.cos(a)*rr, y = pith.y + Math.sin(a)*rr;
+      a === -Math.PI ? cx.moveTo(x,y) : cx.lineTo(x,y);
+    }
+    cx.lineWidth = on ? 3 : (g.i === 8 ? 2.6 : 1.6); // ring 9 = end of session 3, a darker check line
+    cx.strokeStyle = on ? '#fff3d6' : (g.i === 8 ? '#5a3a1c' : '#7a5230');
+    cx.stroke();
+  });
+  // fine grain speckle (rays)
+  for (let k = 0; k < 260; k++){
+    const a = -Math.PI*R(), rr = rings[0].r0 + R()*(rings[rings.length-1].r1 - rings[0].r0);
+    const x = pith.x + Math.cos(a)*rr, y = pith.y + Math.sin(a)*rr;
+    cx.fillStyle = 'rgba(90,60,30,' + (0.15 + R()*0.2) + ')';
+    cx.fillRect(x, y, 1 + R()*2, 1);
+  }
+  cx.restore();
+  // board edge and saw marks
+  cx.strokeStyle = '#3b2814'; cx.lineWidth = 3; cx.strokeRect(B.x, B.y, B.w, B.h);
+  cx.strokeStyle = 'rgba(40,25,12,.07)'; cx.lineWidth = 1;
+  for (let x = B.x + 9; x < B.x + B.w; x += 17){ cx.beginPath(); cx.moveTo(x, B.y); cx.lineTo(x - 5, B.y + B.h); cx.stroke(); }
+  // inspector's stamp, lower right: grade marks for a board that reads
+  cx.save(); cx.translate(B.x + B.w - 112, B.y + B.h - 22); cx.rotate(-0.06);
+  cx.strokeStyle = 'rgba(40,60,120,.55)'; cx.lineWidth = 1.5; cx.strokeRect(-6,-16,98,24);
+  cx.fillStyle = 'rgba(40,60,120,.6)'; cx.font = 'bold 12px Georgia'; cx.fillText('PLANK · 100M', 0, 1);
+  cx.restore();
+  // legend under the board
+  cx.fillStyle = '#9c8a6c'; cx.font = '12px Georgia'; cx.textAlign = 'center';
+  cx.fillText('ring width = how much she learned since the last ring · darker line = end of a session', W/2, B.y + B.h + 28);
+  cx.fillText('pith (below the board): step 1, loss 9.91 · bark: 789M tokens, still growing', W/2, B.y + B.h + 46);
+  cx.textAlign = 'left';
+  requestAnimationFrame(draw);
+}
+
+function pick(px, py){
+  const B = board;
+  if (px < B.x || px > B.x + B.w || py < B.y || py > B.y + B.h) return -1;
+  const r = Math.hypot(px - pith.x, py - pith.y);
+  return rings.findIndex(g => r >= g.r0 && r < g.r1 + 1.5);
+}
+function show(i){
+  hover = i;
+  if (i < 0){ cap.textContent = 'The end of a plank. Each ring is one checkpoint. Hover or tap a ring.'; return; }
+  const d = rings[i].d;
+  cap.textContent = 'Ring ' + (i+1) + ' · step ' + d[0].toLocaleString() + ' · ' + d[1].toFixed(0) + 'M tokens · val ' + d[2].toFixed(3) + ' bits/byte' + (i === 8 ? ' · end of a session' : '') + (i === rings.length-1 ? ' · the bark, for now' : '');
+}
+cv.addEventListener('mousemove', e => show(pick(e.clientX, e.clientY)));
+cv.addEventListener('click', e => show(pick(e.clientX, e.clientY)));
+cv.addEventListener('touchstart', e => { const t = e.touches[0]; show(pick(t.clientX, t.clientY)); }, {passive:true});
+addEventListener('resize', layout);
+layout(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>
