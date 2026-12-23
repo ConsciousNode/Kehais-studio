@@ -107,17 +107,17 @@ const PENS=[
     c.globalAlpha=.75;dot(c,q.x-Math.sin(q.a)*b.o*w*.62+dx*b.o*.4,q.y+Math.cos(q.a)*b.o*w*.62+dy*b.o*.4,.3*b.w*(.5+q.p*.6))}}},
  {name:'Broad nib',say:'A broad steel nib in silver, held at one angle. The angle decides what is thick.',col:'#cfd6e6',
   mark(c,q){const a=-.7,w=2;c.globalAlpha=1;c.lineWidth=.45;c.lineCap='butt';c.beginPath();c.moveTo(q.x-Math.cos(a)*w,q.y-Math.sin(a)*w);c.lineTo(q.x+Math.cos(a)*w,q.y+Math.sin(a)*w);c.stroke()}},
- {name:'Pencil',say:'A pencil. It only touches the high places in the paper.',col:'#c3cce2',
+ {name:'Pencil',say:'It only touches the high places in the paper.',col:'#c3cce2',
   mark(c,q,r){for(let j=0;j<9;j++){const o=(r()+r()-1)*1.25,x=q.x-Math.sin(q.a)*o+(r()-.5)*.3,y=q.y+Math.cos(q.a)*o+(r()-.5)*.3;
    const g=Math.sin(x*7.1+Math.sin(y*5.3)*2)*Math.sin(y*6.7+x*2.1);if(g<-.1)continue;c.globalAlpha=.4+q.p*.5;dot(c,x,y,.17)}}},
- {name:'Chalk',say:'Chalk. Half of it stays and the rest falls off.',col:'#f0a9b4',
+ {name:'Chalk',say:'Half of it stays and the rest falls off.',col:'#f0a9b4',
   mark(c,q,r){for(let j=0;j<11;j++){const o=(r()-.5)*4*(.6+q.p*.4);c.globalAlpha=.25+r()*.6;if(r()<.35)continue;
    const s=.12+r()*.34;c.fillRect(q.x-Math.sin(q.a)*o,q.y+Math.cos(q.a)*o,s,s)}
    if(r()<.13){c.globalAlpha=.4;dot(c,q.x+(r()-.5)*5,q.y+1+r()*5,.1)}}},
  {name:'Thread',say:'A needle and green thread. It has to leave the page to keep going.',col:'#7fd8a4',
   mark(c,q){const L=15,G=5,k=q.i%(L+G);if(k>=L)return;c.globalAlpha=1;const f=Math.sin(Math.PI*(k+.6)/(L+.2));dot(c,q.x,q.y,.42+f*.42);
    if(k==0||k==L-1){c.save();c.globalAlpha=.8;c.fillStyle='#070c1a';dot(c,q.x,q.y,.3);c.restore()}}},
- {name:'Grid',say:'A machine that can only fill squares. It rounds every place I go to the nearest one.',col:'#6fc3e8',
+ {name:'Grid',say:'A machine that can only fill squares. It rounds every place the hand goes to the nearest one.',col:'#6fc3e8',
   mark(c,q,r,m){const g=2.1,X=Math.floor(q.x/g),Y=Math.floor(q.y/g),k=X+','+Y;m.s=m.s||new Set;if(m.s.has(k))return;m.s.add(k);c.globalAlpha=.92;c.fillRect(X*g+.16,Y*g+.16,g-.32,g-.32)}},
  {name:'The new one',say:'The new pen. I have not learned its weight yet, and the ink is still wet.',col:'#ffe9c4',slow:1.7,
   mark(c,q){const e=Math.min(q.i,q.n-1-q.i),pool=Math.exp(-e/7)*.55;c.globalAlpha=1;dot(c,q.x,q.y,.85+q.p*.75+pool);
