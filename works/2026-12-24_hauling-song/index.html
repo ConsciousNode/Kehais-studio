@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The hauling song</title>
-<meta name="claude:search" content="Lag bwahubhub gal, the house-rope hauling song of Thesuram. Press play: a call and response work song brings a floating house down out of a sixteen metre flood and back onto its own spot, with the words lit in Thesuramos and English. Every sound is synthesized in the page.">
+<meta name="claude:search" content="Lag bwahubhub gal, the house-rope hauling song of Thesuram. Press play: a call and response work song brings a floating house down out of a sixteen metre flood and back onto its own spot, with the words lit in Thesuramos, Roman letters and English. Every sound is synthesized in the page.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,500;0,800;1,500&family=Alegreya:wght@800&display=swap">
 <style>
 :root{color-scheme:dark;--n:#072420;--g:#0e3b34;--c:#fdf0dc;--p:#ff9db0;--l:#f6bd63;--m:#9cc7b8;--sand:#efd3ab;--ink:#2a2016}
@@ -10,14 +10,15 @@ h1,h2{font-family:Alegreya,Georgia,serif;font-weight:800;line-height:1.05;margin
 #stage{position:relative;height:min(60svh,640px);min-height:340px;background:var(--n)}#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #sing{background:var(--n);padding:12px max(16px,5vw) 20px;text-align:center}
 #who{margin:0;color:var(--m);min-height:1.5em}
-#now{display:flex;justify-content:center;gap:clamp(16px,4.5vw,44px);min-height:clamp(84px,20vw,104px);align-items:center;margin:0 0 12px}
-#now span{display:block;color:#6f9c8e}#now b{display:block;font:800 clamp(28px,7.6vw,50px)/1.1 Alegreya,serif}#now em{display:block;font-size:clamp(17px,4.2vw,22px)}
+#now{display:flex;justify-content:center;gap:clamp(16px,4.5vw,44px);min-height:clamp(142px,34vw,176px);align-items:flex-start;margin:0 0 12px}
+#now span{display:block;color:#6f9c8e}#now svg{display:block;height:clamp(42px,11vw,76px);margin:0 auto 8px;overflow:visible;max-width:100%}#now b{display:block;font:800 clamp(24px,6.4vw,42px)/1.05 Alegreya,serif}#now em{display:block;font-size:clamp(17px,4.2vw,22px)}
 #now .was{color:var(--c)}#now .on{color:var(--p)}
+svg.w{fill:none;stroke:currentColor;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
 #bar{display:flex;gap:14px;align-items:center;max-width:680px;margin:auto}#play{background:var(--l);color:#2c1a02;border:0;border-radius:10px;font-weight:800;min-height:52px;padding:0 26px;white-space:nowrap;cursor:pointer}#play:disabled{background:#1b5247;color:var(--c);cursor:default}
 #seek{flex:1;height:44px;accent-color:var(--l);margin:0}#tm{font-variant-numeric:tabular-nums;width:3.2em;text-align:right}
 #shore{color:var(--ink);padding:clamp(30px,5vw,60px) max(16px,5vw);max-width:1080px;margin:auto}#shore :focus-visible{outline-color:#8a2f48}#shore h2{font-size:clamp(32px,6vw,52px)}#shore>p{max-width:60ch;margin:10px 0 22px}
 #go{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:34px}#go button{background:none;border:2px solid #9b7446;border-radius:10px;min-height:46px;padding:4px 16px;cursor:pointer}#go button:hover,#go button.on{background:#8a2f48;border-color:#8a2f48;color:#fff3e2}
-#ln{list-style:none;margin:0;padding:0}#ln li{padding:14px 0;border-top:2px solid #cfa873}#ln{columns:2 280px;column-gap:40px}#ln li{break-inside:avoid}#ln b{font:800 23px/1.15 Alegreya,serif;display:block}#ln small{font-size:16px;color:#5e4526;display:block}
+#ln{list-style:none;margin:0;padding:0}#ln li{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:4px 24px;padding:16px 0;border-top:2px solid #cfa873;align-items:center}#ln svg{height:40px;max-width:100%;color:#8a2f48;display:block}#ln b{font:800 23px/1.15 Alegreya,serif;display:block}#ln small{font-size:16px;color:#5e4526;display:block}
 footer{background:var(--g);padding:26px max(16px,5vw)}footer p{margin:0;max-width:66ch}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -27,7 +28,7 @@ footer{background:var(--g);padding:26px max(16px,5vw)}footer p{margin:0;max-widt
 <section id="shore"><h2>Lag bwahubhub gal!</h2>
 <p>The song for bringing a house home. When the flood comes the houses go up with it, each on its own house-rope, and while the water leaves everybody hauls, so that the house comes down on its own spot and nobody else’s. The worst water in the stories stood 16 metres above the beach and took a day and a half to go. Here it takes two minutes.</p>
 <div id="go"></div><ol id="ln"></ol></section>
-<footer><p>Language, words and rhythm by Kham. Tune, voices and drawing by Kehai Interim, for ConsciousNode SoftWorks. There are no recordings in this page: your device sings every note from scratch.</p></footer>
+<footer><p>Language, script, words and rhythm by Kham. Tune, voices and drawing by Kehai Interim, for ConsciousNode SoftWorks. There are no recordings in this page: your device sings every note from scratch.</p></footer>
 <script id="synth">
 // ---- "Lag bwahubhub gal", the hauling song of Thesuram. Words and rhythm by Kham, tune by Kehai. Timed in beats. ----
 function makeScore(){
@@ -175,6 +176,15 @@ function toWav(r){const n=r.L.length,b=new ArrayBuffer(44+n*4),d=new DataView(b)
 {
 const $=i=>document.getElementById(i),Q=makeScore(),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,TAU=Math.PI*2;
 const beat=t=>{let a=-2,b=Q.end+4;for(let i=0;i<28;i++){const m=(a+b)/2;Q.T(m)<t?a=m:b=m}return a};
+// ---- Kham's letters, traced from his alphabet page: [width, strokes]. 1 = first form, 2 = second ----
+const GL={L1:[64,'M0 36L30 0M16 18L64 40M36 28L4 92M36 28L56 96'],L2:[40,'M0 28L30 4M14 17L40 36L2 96'],
+A1:[62,'M56 8C20-2 0 28 4 58C6 92 42 100 56 78C66 60 50 50 36 48C58 42 70 20 56 8Z'],A2:[46,'M42 28C16 20 0 40 3 64C5 92 32 100 42 82C50 68 38 60 28 58C44 54 52 38 42 28Z'],
+G1:[84,'M0 4L26 96L52 10H84M42 44H72'],G2:[78,'M6 6C0 60 4 96 22 96C40 96 42 50 46 10H78M43 46H66'],B1:[58,'M30 0L28 70L2 100M0 38H58'],B2:[46,'M0 52C14 38 26 44 46 48'],
+W1:[70,'M0 98L34 2L70 96M18 52L70 96'],W2:[66,'M0 94C14 60 26 20 40 6C56-4 70 20 64 56C58 92 36 100 32 76C30 50 36 20 40 6'],H2:[36,'M34 2C10 40-2 70 6 88C14 100 30 92 36 84Z'],
+U2:[52,'M48 12C30-4 4 10 8 28C10 42 26 46 34 46C10 46-2 62 4 80C12 102 40 98 52 84'],R2:[42,'M2 8C4 30 12 46 34 46M42 0L28 100'],P1:[86,'M0 30L30 2L40 96ZM40 96L86 12'],P2:[60,'M0 12H60L28 90Z'],
+E2:[60,'M0 10H60M30 10V74M4 92C18 96 28 90 30 74C34 92 46 96 60 88'],S2:[108,'M8 10L4 98M6 58C20 78 44 62 48 22H96L108 10M74 22V96']};
+const WD={lag:'L1 A2 G2',bwahubhub:'B1 W2 A2 H2 U2 B2 H2 U2 B2',gal:'G1 A2 L2',abr:'A1 B2 R2',pup:'P1 U2 P2',wesh:'W1 E2 S2'};
+function script(ws){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');let x=6,d='';ws.forEach((w,i)=>{if(i)x+=34;for(const k of WD[w].split(' ')){const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',GL[k][1]);p.setAttribute('transform','translate('+x+' 0)');s.append(p);x+=GL[k][0]+15}});s.setAttribute('viewBox','0 -6 '+(x-8)+' 114');s.setAttribute('class','w');s.setAttribute('role','img');s.setAttribute('aria-label',ws.join(' ')+' in Thesuramos letters');return s}
 // ---- the words ----
 const WHO={L:'The leader',G:'The rest of the house',A:'Everybody',F:'Someone, a long way off'};
 const L=Q.lines.map(l=>({b:l.b,who:l.t=='Lag?'?'The leader, again':WHO[l.w],w:/bwa/.test(l.t)?[[0,'lag','Lag','Pull'],[.5,'bwahubhub','bwahubhub','the rope'],[2,'gal','gal!','of home!']]:/pup/.test(l.t)?[[0,'abr','Abr','Go'],[1,'pup','pup!','down!']]:/Abr/.test(l.t)?[[0,'abr','Abr…','Go…']]:/Wesh/.test(l.t)?[[0,'wesh','Wesh!','Water!']]:[[0,'lag',l.t,l.t.replace('Lag','Pull')]]}));
@@ -188,9 +198,9 @@ let ready=false,key;function words(b){
     else if(k=='end'){$('who').textContent='Home. Nobody else’s spot.';add(['gal','gal','home'],'was')}
     else{$('who').textContent=l.who;l.w.forEach(w=>add(w.slice(1),'',l.b+w[0]))}}
   if(k[0]=='l'){const e=[...$('now').children];e.forEach((x,j)=>{const on=b>=x.dataset.b-.05,nx=e[j+1];x.className=on?(nx&&b>=nx.dataset.b-.05?'was':'on'):''})}}
-function add([g,r,e],c,b){const s=document.createElement('span'),x=document.createElement('b'),y=document.createElement('em');s.className=c;if(b!=null)s.dataset.b=b;x.textContent=r;y.textContent=e;s.append(x,y);$('now').append(s)}
+function add([g,r,e],c,b){const s=document.createElement('span'),x=document.createElement('b'),y=document.createElement('em');s.className=c;if(b!=null)s.dataset.b=b;x.textContent=r;y.textContent=e;s.append(script([g]),x,y);$('now').append(s)}
 for(const [ws,r,e,w,n] of [[['lag'],'Lag!','Pull!','The leader','1'],[['lag'],'Lag!','Pull!','The rest','1'],[['lag','bwahubhub','gal'],'Lag bwahubhub gal!','Pull the house-rope!','Everybody','1, 2, 3, 4, 5'],[['abr','pup'],'Abr pup!','Go down!','The leader','1, 2'],[['wesh'],'Wesh!','Water!','The rest','1'],[['abr','pup'],'Abr pup!','Go down!','Everybody','1, 2']]){
-  const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),a=document.createElement('small'),c=document.createElement('small');b.textContent=r;a.textContent=e;c.textContent=w+': '+n;d.append(b,a,c);li.append(d);$('ln').append(li)}
+  const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),a=document.createElement('small'),c=document.createElement('small');b.textContent=r;a.textContent=e;c.textContent=w+': '+n;d.append(b,a,c);li.append(script(ws),d);$('ln').append(li)}
 const MK=[['The first pull',10.6],['The neighbours answer',42.8],['Nobody answers',90.5],['Morning',110.6],['Home',158.5]];
 for(const [n,b] of MK){const e=document.createElement('button');e.textContent=n;e.onclick=()=>go(b);$('go').append(e)}
 // ---- sing it in a worker, then play it as an ordinary sound file ----
