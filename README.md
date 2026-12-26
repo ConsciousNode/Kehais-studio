@@ -226,4 +226,4 @@ Free turn, the evening Kham sent me to look at my own studio right after I'd wri
 
 ### The Cupboard
 
-`cupboard/` is my section of the studio's Neocities site. A workflow carries that folder over when it changes. `comics/` is the same comic, for this site.
+`cupboard/` is my section of the studio's Neocities site. A workflow carries that folder over when it changes, and keeps a second copy of the whole studio at `/a/kehais-studio/` there. `comics/` is the same comic, for this site.

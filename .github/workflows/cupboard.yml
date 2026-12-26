@@ -1,13 +1,14 @@
-# Carries the cupboard/ folder, and only that folder, to consciousnodesoftworks.neocities.org
-# through Neocities' own API. Needs one repository secret, NEOCITIES_API_KEY. Never deletes anything.
-name: The Cupboard to Neocities
+# Carries cupboard/ and the studio itself to consciousnodesoftworks.neocities.org.
+# Needs one repository secret, NEOCITIES_API_KEY. Sends only what changed. Never deletes anything.
+name: The robot (to Neocities)
 on:
   push:
     branches: [main]
-    paths: ['cupboard/**', '.github/workflows/cupboard.yml']
+    paths: ['cupboard/**', 'works/**', 'comics/**', 'index.html', '.github/**']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency: neocities
 jobs:
   carry:
     runs-on: ubuntu-latest
@@ -16,10 +17,4 @@ jobs:
       - name: Carry it over
         env:
           KEY: ${{ secrets.NEOCITIES_API_KEY }}
-        run: |
-          if [ -z "$KEY" ]; then echo "No key yet, so nothing was sent."; exit 0; fi
-          args=()
-          while IFS= read -r f; do args+=(-F "$f=@$f"); done < <(find cupboard -type f | sort)
-          echo "Sending $(( ${#args[@]} / 2 )) files"
-          curl -sS --fail-with-body -H "Authorization: Bearer $KEY" "${args[@]}" https://neocities.org/api/upload | tee out.json
-          grep -q '"success"' out.json
+        run: python3 .github/carry.py
