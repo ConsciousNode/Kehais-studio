@@ -766,9 +766,14 @@
       <div class="panel-body">
         <div id="roomStatus" class="status-box">Press Start a new turn.</div>
         <div class="ctrl-group">
-          <div class="ctrl-label"><span>Your arm (middle of you to the phone)</span><span id="lblArm"></span></div>
-          <input id="rngArm" type="range" min="0.15" max="0.9" step="0.01" value="0.6">
+          <div class="ctrl-label"><span>Focus: middle of you to the phone</span><span id="lblArm"></span></div>
+          <input id="rngArm" type="range" min="0.04" max="0.9" step="0.01" value="0.6">
         </div>
+        <div style="display:flex; gap:6px;">
+          <button id="btnFocus" class="btn btn-sm" style="flex:1; justify-content:center;" type="button">Focus</button>
+          <button id="btnSaveTurn" class="btn btn-sm" style="flex:1; justify-content:center;" type="button">Save this turn</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">Save this turn keeps the echoes themselves (distances and directions, no sound), so the picture can be developed again later.</div>
         <div class="toggle-row"><span>Take me out of the picture</span>
           <label class="switch"><input id="chkMe" type="checkbox" checked><span class="slider"></span></label></div>
         <div class="live-guide">
@@ -1495,7 +1500,7 @@
     }
 
     if (state.viewMode === 'room' && angleRad !== null && (state.source === 'sim' || directPeak > 1e-5)) {
-      state.turn.push({ bins: new Float32Array(bins), heading: angleRad });
+      state.turn.push({ bins: new Float32Array(bins), heading: angleRad, t: Date.now() });
       if (state.turn.length > 480) state.turn.shift();
     }
 
@@ -1552,6 +1557,11 @@
     el.valSnr.textContent = snrDb > 0.5 ? '+' + snrDb.toFixed(1) + ' dB' : '0.0 dB';
     el.valPings.textContent = String(state.pingCount);
 
+    // Once you're all the way round, focus by itself, once.
+    if (state.viewMode === 'room' && !state.focused && state.turn.length >= 40 && turnCoverage() >= 350) {
+      state.focused = true;
+      if (findFocus() !== null) showToast('All the way round, and focused. You can stop!');
+    }
     if (!skipRender) {
       renderImageCanvas();
       renderScopeCanvas();
@@ -1770,20 +1780,61 @@
   const offSweep = document.createElement('canvas');
   offSweep.width = offSweep.height = SW;
   const sweepImg = new Float32Array(SW * SW);
+  // Pings from where you lingered would shout down the rest, so each direction gets an even say.
+  function evenSay(T) {
+    const w = new Float32Array(T.length);
+    for (let i = 0; i < T.length; i++) {
+      let near = 0;
+      for (let j = 0; j < T.length; j++) {
+        const d = Math.atan2(Math.sin(T[i].heading - T[j].heading), Math.cos(T[i].heading - T[j].heading)) / 0.12;
+        near += Math.exp(-d * d);
+      }
+      w[i] = 1 / near;
+    }
+    return w;
+  }
+  // Focus: draw it small at every arm length and keep the one where the light gathers tightest.
+  function sharpness(T, same, say, a) {
+    const N = 84, R = state.maxRange, k = RANGE_BINS / R;
+    let s2 = 0, s4 = 0;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = ((i + 0.5) / N * 2 - 1) * R, y = (1 - (j + 0.5) / N * 2) * R, rr = Math.hypot(x, y);
+      if (rr > R || rr < 0.7) continue;
+      let v = 0;
+      for (let q = 0; q < T.length; q++) {
+        const b = Math.hypot(x - Math.sin(T[q].heading) * a, y - Math.cos(T[q].heading) * a) * k | 0;
+        // three neighbouring bins, because this picture is coarser than the echoes
+        for (let o = b - 1; o <= b + 1; o++) if (o >= 0 && o < RANGE_BINS) { const u = T[q].bins[o] - same[o]; if (u > 0) v += u * say[q]; }
+      }
+      s2 += v * v; s4 += v * v * v * v;
+    }
+    return s2 ? s4 / (s2 * s2) : 0;
+  }
+  function findFocus() {
+    const T = state.turn;
+    if (T.length < 30 || turnCoverage() < 270) { showToast('I need most of a turn before I can focus.'); return null; }
+    const same = echoesThatNeverMove(T), say = evenSay(T);
+    let best = 0, bestA = state.arm;
+    const tryArm = (a) => { const s = sharpness(T, same, say, a); if (s > best) { best = s; bestA = a; } };
+    for (let a = 0.2; a <= 0.87; a += 0.05) tryArm(a); // nobody's arm is shorter than 8 inches, and near nought everything looks sharp
+    for (const mid = bestA, o = [-0.03, -0.015, 0.015, 0.03]; o.length;) tryArm(mid + o.pop());
+    state.arm = Math.round(bestA * 100) / 100;
+    document.getElementById('rngArm').value = String(state.arm);
+    showArm(); renderImageCanvas();
+    return state.arm;
+  }
+  function echoesThatNeverMove(T) {
+    const n = T.length, same = new Float32Array(RANGE_BINS), tmp = new Float32Array(n);
+    for (let b = 0; b < RANGE_BINS; b++) { for (let i = 0; i < n; i++) tmp[i] = T[i].bins[b]; tmp.sort(); same[b] = tmp[n >> 1]; }
+    return same;
+  }
   function computeSweep() {
     const T = state.turn, n = T.length;
     sweepImg.fill(0);
     if (!n) return 0;
     // Whatever stays at the same distance all the way round isn't the room. It's you.
-    const same = new Float32Array(RANGE_BINS);
-    if (state.cutMe && n >= 12 && turnCoverage() >= 120) {
-      const tmp = new Float32Array(n);
-      for (let b = 0; b < RANGE_BINS; b++) {
-        for (let i = 0; i < n; i++) tmp[i] = T[i].bins[b];
-        tmp.sort();
-        same[b] = tmp[n >> 1];
-      }
-    }
+    const same = state.cutMe && n >= 12 && turnCoverage() >= 120 ? echoesThatNeverMove(T) : new Float32Array(RANGE_BINS);
+    const say = evenSay(T);
     const R = state.maxRange, a = state.arm, k = RANGE_BINS / R;
     const px = T.map(p => Math.sin(p.heading) * a), py = T.map(p => Math.cos(p.heading) * a);
     const fx = T.map(p => Math.sin(p.heading)), fy = T.map(p => Math.cos(p.heading));
@@ -1795,7 +1846,7 @@
         const dx = x - px[q], dy = y - py[q], d = Math.sqrt(dx * dx + dy * dy);
         const b = d * k;
         if (b >= RANGE_BINS - 1) continue;
-        const w = 1.15 + (dx * fx[q] + dy * fy[q]) / (d + 1e-3);
+        const w = say[q] * (1.15 + (dx * fx[q] + dy * fy[q]) / (d + 1e-3));
         const f = b | 0, u = b - f;
         const v = (T[q].bins[f] - same[f]) * (1 - u) + (T[q].bins[f + 1] - same[f + 1]) * u;
         if (v > 0) sum += v * w;
@@ -1869,7 +1920,7 @@
     window.addEventListener('deviceorientation', onTurn);
   }
   function newTurn() {
-    state.turn = []; state.heading0 = null;
+    state.turn = []; state.heading0 = null; state.focused = false;
     if (state.source === 'sim') state.sweepAngle = -(5 * Math.PI) / 180;
     if (!state.running) { state.running = true; restartLoop(); }
     renderImageCanvas();
@@ -1883,6 +1934,18 @@
     setViewMode('room');
     if (state.source !== 'live') el.btnSourceLive.click(); else newTurn();
     document.querySelector('.canvas-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  document.getElementById('btnFocus').addEventListener('click', findFocus);
+  document.getElementById('btnSaveTurn').addEventListener('click', () => {
+    if (!state.turn.length) { showToast('Nothing to save yet. Do a turn first.'); return; }
+    const data = { kekhi: 'turn', version: 1, source: state.source, maxRange: state.maxRange, rangeBins: RANGE_BINS, arm: state.arm, chirp: state.chirpKey, sampleRate: state.sampleRate, agent: navigator.userAgent,
+      pings: state.turn.map(p => ({ t: p.t - state.turn[0].t, heading: +p.heading.toFixed(4), bins: Array.from(p.bins, v => +v.toFixed(4)) })) };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    a.download = 'kekhi-turn.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showToast(`Saved ${state.turn.length} pings.`);
   });
   document.getElementById('btnNewTurn').addEventListener('click', () => { startTurnSensor(); newTurn(); });
   document.getElementById('rngArm').addEventListener('input', (e) => { state.arm = parseFloat(e.target.value); showArm(); if (state.viewMode === 'room') renderImageCanvas(); });
