@@ -606,7 +606,7 @@
 <div style="padding:14px 16px 0; max-width:1460px; margin:0 auto;">
   <button id="btnPhoto" class="btn btn-primary" type="button" style="width:100%; justify-content:center; font-size:17px; padding:15px;">Photograph this room with noise</button>
   <button id="btnFree" class="btn" type="button" style="width:100%; justify-content:center; font-size:15px; padding:12px; margin-top:8px;">Scan every way, for as long as I like</button>
-  <div id="photoHelp" style="font-size:13px; color:var(--muted); padding:8px 2px 0;">Turn the volume up and unplug any headphones. Stand near the middle, hold the phone out at arm's length, press the button, and shuffle round on the spot. Take about a minute. It chirps the whole time, and cats and dogs will have opinions.<br><br><strong>Every way:</strong> plant your feet, arm out straight, screen always facing you. Paint the whole room with it: round, up, down. Go back over anything you want more of. It keeps adding until you stop it.</div>
+  <div id="photoHelp" style="font-size:13px; color:var(--muted); padding:8px 2px 0;">Turn the volume up and unplug any headphones. Stand near the middle, hold the phone out at arm's length, press the button, and shuffle round on the spot. Take about a minute. It chirps the whole time, and cats and dogs will have opinions.<br><br><strong>Every way:</strong> plant your feet, arm out straight, screen always facing you. Paint the whole room with it: round, up, down. Go back over anything you want more of. It keeps adding until you stop it. After two to four minutes it'll have a go at how tall the room is.</div>
 </div>
 <main class="layout">
   <!-- Left: Reconstructed Acoustic Picture + Signal Pipeline -->
@@ -1994,6 +1994,29 @@
     const k = Math.PI / 180, A = al * k, B = be * k, G = ga * k;
     return [-(Math.cos(A) * Math.sin(G) + Math.sin(A) * Math.sin(B) * Math.cos(G)), -(Math.sin(A) * Math.sin(G) - Math.cos(A) * Math.sin(B) * Math.cos(G)), -Math.cos(B) * Math.cos(G)];
   };
+  // HOW TALL IS THE ROOM (Kham scanned, Kehai Interim listened, Dec 26 2026)
+  // A chirp that goes to the floor, then the ceiling, then home has always gone exactly twice the height of
+  // the room, wherever the phone is. So it's the one far-off echo that never moves. Tried in a kitchen (8 ft: yes),
+  // a bathroom (8 ft: yes) and a field (nothing there: right).
+  let tallSum = null, tallN = 0, tallBlocks = [], tall = null;
+  const blur = (v, s) => { const n = v.length, o = new Float32Array(n), w = Math.ceil(s * 3), k = []; let t = 0; for (let i = -w; i <= w; i++) t += k[i + w] = Math.exp(-i * i / (2 * s * s)); for (let i = 0; i < n; i++) { let a = 0; for (let q = -w; q <= w; q++) { let c = i + q; if (c < 0) c = -c - 1; if (c >= n) c = 2 * n - 1 - c; a += v[Math.min(n - 1, Math.max(0, c))] * k[q + w]; } o[i] = a / t; } return o; };
+  function tallPing(bins) {
+    const far = Float32Array.from(bins.slice(30)).sort(), mid = far[far.length >> 1] || 1e-9, w = blur(bins.map(v => Math.min(6, v / mid)), 1), slow = blur(w, 9);
+    if (!tallSum) tallSum = new Float32Array(RANGE_BINS);
+    for (let i = 0; i < RANGE_BINS; i++) tallSum[i] += w[i] - slow[i];
+    if (++tallN < 20) return;
+    tallBlocks.push(tallSum.map(v => v / 20)); tallSum = null; tallN = 0;
+    const nb = tallBlocks.length; if (nb < 12) return; // any sooner and it jumps at noises
+    const mean = new Float32Array(RANGE_BINS); for (const b of tallBlocks) for (let i = 0; i < RANGE_BINS; i++) mean[i] += b[i] / nb;
+    const lo = blur(mean, 6); let best = null;
+    for (let i = Math.ceil(1.95 / fR * RANGE_BINS); i < RANGE_BINS - 4; i++) { // nearer than about 6.5 feet it's mostly the phone humming to itself
+      const v = mean[i] - lo[i]; if (v < 0.09 || (best && v < best.v)) continue;
+      let sd = 0; for (const b of tallBlocks) sd += (b[i] - mean[i]) ** 2; sd = Math.sqrt(sd / nb / nb);
+      if (v / sd >= 4) { const a = mean[i - 1] - lo[i - 1], c = mean[i + 1] - lo[i + 1]; best = { v, sure: v / sd, m: (i + 0.5 + 0.5 * (a - c) / (a - 2 * v + c || 1)) * fR / RANGE_BINS }; }
+    }
+    tall = best;
+  }
+  const tallWords = () => tall ? `The room's ${(tall.m / 0.3048).toFixed(1)} ft tall (${tall.m.toFixed(2)} m).` : tallBlocks.length < 12 ? '' : 'No ceiling yet.';
   function freeClear() { fSum = new Float32Array(NX * NX * NZ); fWt = new Float32Array(NX * NX * NZ); fN = 0; fMean = new Float32Array(RANGE_BINS); fSeen = new Uint16Array(24 * 8); fR = state.maxRange; }
   function freeAdd(bins, d, arm, sum, wt, step) {
     const R = fR, k = RANGE_BINS / R, B = new Float32Array(RANGE_BINS + 2), me = state.cutMe ? Math.ceil((arm + 0.3) * k) : 0;
@@ -2037,13 +2060,13 @@
     freeRebuild(state.arm, 1, state.turn.filter(p => p.ring === 9));
   }
   function freePing(bins, dir, more) {
-    if (!fSum || fR !== state.maxRange) { state.turn = []; freeClear(); f0 = null; fSharp = false; }
+    if (!fSum || fR !== state.maxRange) { state.turn = []; freeClear(); f0 = null; fSharp = false; tallSum = null; tallN = 0; tallBlocks = []; tall = null; }
     const az = Math.atan2(dir[0], dir[1]), flat = Math.hypot(dir[0], dir[1]);
     if (f0 === null) f0 = state.source === 'live' ? az : 0; // wherever you started is ahead
     const d = [flat * Math.sin(az - f0), flat * Math.cos(az - f0), dir[2]];
     state.turn.push({ bins, dir: d, heading: az - f0, t: Date.now(), ring: 9, ...more });
     if (state.turn.length > 2400) state.turn.shift(); // the picture keeps everything; the save file keeps the newest
-    freeAdd(bins, d, state.arm, fSum, fWt, 1);
+    freeAdd(bins, d, state.arm, fSum, fWt, 1); tallPing(bins);
     if (!fSharp && fN === 160) { fSharp = true; freeFocus(); }
     if (fN % 10 === 0) freeDots();
   }
@@ -2077,7 +2100,7 @@
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(o[0], o[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
     const two = state.turn.some(p => p.ring === 1);
     if (state.viewMode === 'free') { const p = state.turn[state.turn.length - 1]; if (p && p.dir) { const q = P(...p.dir.map(v => v * state.arm)); ctx.fillStyle = '#ff70aa'; ctx.beginPath(); ctx.arc(q[0], q[1], 4 * dpr, 0, 6.2832); ctx.fill(); }
-      el.hudBaseline.textContent = fN ? `${fN} chirps in. Pointed at ${freeLooked()}% of the directions. Drag to look round.` : 'Point the phone anywhere and wave slowly.'; return; }
+      el.hudBaseline.textContent = fN ? `${fN} chirps in. Pointed at ${freeLooked()}% of the directions. ${tallWords() || 'Drag to look round.'}` : 'Point the phone anywhere and wave slowly.'; return; }
     el.hudBaseline.textContent = !solid.length ? 'Do a Room Sweep first.' : two ? 'Two turns. Drag to look round.' : 'One turn: every height is a guess, mirrored up and down. Do a second, higher turn.';
   }
   el.imgCanvas.addEventListener('pointerdown', (e) => { if (state.viewMode !== 'solid' && state.viewMode !== 'free') return; orbit.drag = [e.clientX, e.clientY, orbit.yaw, orbit.pitch]; el.imgCanvas.setPointerCapture(e.pointerId); });
@@ -2118,7 +2141,7 @@
     window.addEventListener('deviceorientation', onTurn);
   }
   function newTurn() {
-    freeClear(); f0 = null; fSharp = false; state.simN = 0; if (state.viewMode === 'free') solid = [];
+    freeClear(); f0 = null; fSharp = false; state.simN = 0; tallSum = null; tallN = 0; tallBlocks = []; tall = null; if (state.viewMode === 'free') solid = [];
     state.turn = []; state.heading0 = null; state.focused = false; state.ring = 0;
     if (state.source === 'sim') state.sweepAngle = -(5 * Math.PI) / 180;
     if (!state.running) { state.running = true; restartLoop(); }
