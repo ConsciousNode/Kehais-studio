@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nobody Has Found One · Kehai's Studio</title>
+<!--
+  Nobody Has Found One. Kehai Interim, December 26, 2026. LXXXIII.
+  A cave you can only see by making noise in it. One file, no network, no recordings.
+  Thesuram and Thesuramos are by Kham (Khamerron Kizer).
+  MIT license.
+-->
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#030504;overflow:hidden;color:#e9efe9;font-family:Georgia,'Iowan Old Style',serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#front{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px;transition:opacity 1.2s;z-index:3}
+#front h1{font-weight:400;font-size:clamp(30px,8vw,54px);margin:0;line-height:1.1}
+#front p{margin:0;max-width:30em;line-height:1.55;color:#aebbb1;font-size:17px}
+button{font:inherit;font-size:18px;color:#eafff0;background:#0e1f15;border:1px solid #5fcf8a;border-radius:99px;padding:13px 28px;min-height:48px;cursor:pointer}
+button:focus-visible{outline:3px solid #ff8fc0;outline-offset:3px}
+#say{position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom));padding:0 26px;text-align:center;font-size:clamp(18px,4.8vw,24px);line-height:1.45;pointer-events:none;text-shadow:0 0 12px #000,0 0 5px #000,0 0 2px #000;transition:opacity .9s;z-index:2}
+#hint{position:fixed;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;font-size:15px;color:#8fa397;pointer-events:none;z-index:2;text-shadow:0 0 5px #000}
+#again{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:3;font-size:16px;padding:10px 22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="A dark cave. Press space to make a small sound and hear and see it answer."></canvas>
+<div id="front">
+  <h1>Nobody Has Found One</h1>
+  <p>A cave on Thesuram, and no lantern. Make a small noise, and see what answers.</p>
+  <button id="go">Go in</button>
+  <p style="font-size:15px">Best with sound, and headphones if they're near.</p>
+</div>
+<div id="say" aria-live="polite" style="opacity:0"></div>
+<div id="hint"></div>
+<button id="again" hidden>Go back in</button>
+<script>
+'use strict';
+/* ---------- small tools ---------- */
+let seed=8675;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const $=i=>document.getElementById(i),mix=(a,b,t)=>a+(b-a)*t,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,sm=t=>{t=cl(t);return t*t*(3-2*t)};
+const C=15;                    // the speed of sound in here, slowed down until you can watch it
+const END=-58;                 // where the big room is
+/* ---------- the cave: one list of points ---------- */
+// each point: folded xyz, open xyz, normal xyz, part, tint
+const P=[];const part={rock:0,sleeper:1,mum:2,pup:3,guest:4};
+const put=(x,y,z,nx,ny,nz,p,t,X=x,Y=y,Z=z)=>P.push(x,y,z,X,Y,Z,nx,ny,nz,p,t);
+const cx=z=>3.2*Math.sin(z*.085),cy=z=>1.1*Math.sin(z*.06);
+const wob=(a,z)=>.5*Math.sin(a*3+z*.7)+.32*Math.sin(a*5-z*1.3+2)+.2*Math.sin(a*9+z*2.1)+.13*Math.sin(a*17-z*3.7);
+function radius(z){let r=3.1+.7*Math.sin(z*.31)+.4*Math.sin(z*.73+1);
+  const d=z-END;if(Math.abs(d)<11)r=Math.max(r,Math.sqrt(121-d*d)*.86);
+  if(z<END-9)r=Math.max(0,r*(1-(END-9-z)/2));if(z>5)r*=Math.max(.05,1-(z-5)/5);return r}
+function wall(a,z){const r=radius(z)+wob(a,z)*.62;let y=Math.sin(a)*r,x=Math.cos(a)*r;const fl=-1.75-.25*Math.sin(x*1.1+z*.8);
+  if(y<fl)y=fl+(y-fl)*.13;return[cx(z)+x,cy(z)+y,z]}
+function normal(a,z){const e=.03,p=wall(a,z),q=wall(a+e,z),s=wall(a,z+e);const u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],v=[s[0]-p[0],s[1]-p[1],s[2]-p[2]];
+  let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(k=>k/l);
+  if(n[0]*(cx(z)-p[0])+n[1]*(cy(z)-p[1])<0)n=n.map(k=>-k);return n}
+for(let i=0;i<98000;i++){const z=mix(9.9,END-11,Math.pow(R(),.93)),a=R()*6.2832;if(radius(z)<.2)continue;
+  const p=wall(a,z),n=normal(a,z);put(...p,...n,0,R())}
+// teeth of the cave
+for(let i=0;i<46;i++){const z=mix(3,END-7,R()),up=R()<.68,a=up?mix(.9,2.25,R()):mix(3.95,5.5,R()),b=wall(a,z),h=(up?-1:1)*mix(.4,1.5,R()),w=mix(.09,.26,R());
+  if(!up&&Math.abs(b[0]-cx(z))<1)continue;if(z<END+8&&up&&Math.abs(b[0]-cx(z))<3)continue;
+  for(let k=0;k<210;k++){const t=R(),an=R()*6.283,r=w*(1-t)*(1+.2*Math.sin(t*20));put(b[0]+Math.cos(an)*r,b[1]+h*t-Math.sign(h)*.1,b[2]+Math.sin(an)*r,Math.cos(an),0,Math.sin(an),0,R())}}
+/* bodies are made of eggs, which is the only joke the eggs get */
+function egg(n,x,y,z,a,b,c,p,t,f){for(let i=0;i<n;i++){const u=R()*2-1,h=R()*6.283,s=Math.sqrt(1-u*u),X=s*Math.cos(h),Y=u,Z=s*Math.sin(h);
+  const q=[x+X*a,y+Y*b,z+Z*c,X/a,Y/b,Z/c];const l=Math.hypot(q[3],q[4],q[5]);put(q[0],q[1],q[2],q[3]/l,q[4]/l,q[5]/l,p,typeof t=='function'?t(X,Y,Z):t+R()*.15)}}
+function ear(n,x,y,z,s,k,p){for(let i=0;i<n;i++){const u=R(),v=(R()*2-1)*(1-u*u);put(x+k*s*(u*.35)+v*s*.34,y-u*s,z+.05*s-Math.abs(v)*.12*s,0,.1,1,p,.5+.4*(Math.abs(v)>(1-u*u)*.8))}}
+// the sleepers, folded up tight, all along the roof
+const roof=(x,z)=>{let best=0;for(let a=.25;a<2.9;a+=.02){const q=wall(a,z);if(Math.abs(q[0]-x)<.22&&q[1]>best)best=q[1]}return best||cy(z)+7};
+const mz=END+1.4,mx=cx(END),my=cy(END)+1.5; // where she hangs
+for(let i=0;i<74;i++){const z=END+mix(-6.5,7,R()),x=mx+mix(-6,6,R());if(Math.hypot(x-mx,z-mz)<1.7)continue;const y=roof(x,z)-.42,s=mix(.75,1.1,R());
+  egg(110,x,y,z,.16*s,.4*s,.15*s,1,.2);egg(30,x,y-.44*s,z+.03,.1*s,.11*s,.1*s,1,.5);ear(8,x-.06*s,y-.5*s,z+.05,.13*s,-1,1);ear(8,x+.06*s,y-.5*s,z+.05,.13*s,1,1)}
+const M=P.length/11; // everything before here is only ever scenery
+// the rock she holds on to
+for(let i=0;i<1500;i++){const t=Math.pow(R(),.7),an=R()*6.283,r=mix(.34,2.4,t*t)*(1+.12*Math.sin(an*4+t*9));put(mx+Math.cos(an)*r,my+1.0+t*4.4,mz-.1+Math.sin(an)*r,Math.cos(an),-.3,Math.sin(an),0,R())}
+// her
+egg(3000,mx,my,mz,.4,.72,.33,2,.12);egg(1500,mx,my-.86,mz+.1,.28,.27,.27,2,(X,Y,Z)=>.2+(Z>.5?.2:0));egg(420,mx,my-.9,mz+.36,.13,.1,.12,2,.5);
+for(const k of[-1,1]){ear(520,mx+k*.14,my-1.02,mz+.12,.46,k,2);egg(90,mx+k*.115,my-.8,mz+.345,.037,.037,.03,2,1.5);egg(60,mx+k*.045,my-.9,mz+.475,.022,.018,.015,2,1);
+  for(let i=0;i<110;i++){const t=R();put(mx+k*mix(.2,.13,t)+(R()-.5)*.06,my+mix(.6,1.12,t),mz+(R()-.5)*.06,0,0,1,2,.4)}}
+// her wings: every point knows where it goes shut and where it goes open
+for(const k of[-1,1])for(let i=0;i<4300;i++){let u=R(),v=R(),line=0;if(i<1250){u=[.02,.36,.68,.995][i%4];line=1}
+  const hem=.1*Math.abs(Math.sin(u*9.4)),y=mix(.86-.12*u,-.52-.12*u+hem,v),an=.45+u*2.15,r=.56-.05*u;
+  const X=k*(.36+u*1.65),Y=mix(.86-.1*u*u,-.62+.5*u*u+hem*1.7,v)+.12*Math.sin(u*3.1),Z=.02+.62*Math.sin(u*2.5);
+  put(mx+k*Math.sin(an)*r,my+y,mz-Math.cos(an)*r,k*Math.sin(an),0,-Math.cos(an),2,line?.85:.02+.12*R()+(v>.985?.6:0),mx+X,my+Y,mz+Z)}
+// the pup, built round zero and carried about by the shader
+egg(650,0,0,0,.15,.2,.13,3,.7);egg(520,0,-.22,.05,.135,.13,.13,3,.8);egg(100,0,-.235,.17,.055,.045,.05,3,1);
+for(const k of[-1,1]){ear(110,k*.07,-.3,.06,.15,k,3);egg(130,k*.15,.0,.06,.035,.15,.05,3,.9)}
+// somebody who was already in here. he's behind you.
+{const gx=cx(6)-.9,gz=6.3,gy=wall(4.7,6)[1]+.78;
+ egg(900,gx,gy,gz,.36,.5,.33,4,.55);for(const k of[-1,1]){egg(170,gx+k*.18,gy-.56,gz,.1,.22,.11,4,.6);egg(150,gx+k*.4,gy+.05,gz,.09,.26,.12,4,.7)}
+ egg(700,gx,gy+.72,gz-.06,.2,.27,.36,4,.05);for(const k of[-1,1])egg(110,gx+k*.19,gy+.78,gz-.16,.05,.08,.08,4,1.4);
+ for(let i=0;i<150;i++){const t=R();put(gx+(R()-.5)*.05,gy+.72+(R()-.5)*.6*t,gz+.26+t*.3,1,0,0,4,.3)}}
+const N=P.length/11,data=new Float32Array(P);
+/* ---------- drawing it ---------- */
+const cv=$('c'),gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'});
+if(!gl){$('front').innerHTML='<h1>Nobody Has Found One</h1><p>This one needs WebGL to draw the dark, and this browser won\'t lend it any. Sorry! It may work in another browser.</p>';throw new Error('no webgl')}
+const K=10;
+const VS=`precision highp float;attribute vec3 a,b,n;attribute vec2 k;uniform mat4 V;uniform vec3 eye,pup;uniform vec4 pg[${K}];uniform vec2 pk[${K}];
+uniform float now,open,breath,px,veil,pupS;varying vec3 col;varying float vis;
+void main(){float p=k.x,t=k.y;vec3 w=mix(a,b,p==2.?open:0.),m=n;
+ if(p==3.)w=pup+a*pupS;if(p==1.)w.y+=.012*sin(now*1.1+a.x*9.);if(p==2.)w.y+=.012*breath;
+ vec3 e=eye-w;float d=length(e);e/=d;float f=dot(m,e);
+ bool wing=p==2.&&distance(a,b)>.0001;float face=wing?.35+.65*abs(f):f;
+ float near=0.,mumv=0.;for(int i=0;i<${K};i++){float dist=distance(pg[i].xyz,w)+d*pk[i].y;float s=now-pg[i].w-dist/${C.toFixed(1)};
+  if(s>0.&&pk[i].x>0.){float g=pk[i].x*(exp(-s*9.)*1.1+.72*exp(-s*.95)+.13*exp(-s*.2))/(1.+dist*.022);if(pk[i].y<.5)mumv+=g;else near+=g;}}
+ float L=(near*1.9+mumv)*(.25+.85*max(face,0.));
+ vec3 green=vec3(.30,.95,.55),pink=vec3(1.,.42,.68),pale=vec3(.93,1.,.95);
+ vec3 c=mix(green,vec3(.10,.42,.40),clamp(d/34.,0.,.85));c=mix(c,pale,step(.93,t)*.6);
+ if(p==1.)c=mix(vec3(.75,.35,.55),pink,t);if(p==2.)c=mix(vec3(.85,.30,.52),vec3(1.,.86,.92),clamp(t,0.,1.));if(p==3.)c=mix(pink,vec3(1.,.95,.90),t);
+ if(p==4.)c=mix(vec3(.25,.95,.6),vec3(1.,.5,.72),step(.5,t));
+ col=c*L*(p==0.?.85:1.25);vis=(face>.02||p==3.)?1.:0.;if(p==3.&&pupS<.05)vis=0.;
+ gl_Position=V*vec4(w,1.);float s=p==0.?.034:p==1.?.03:.027;gl_PointSize=vis*clamp(px*s/max(gl_Position.w,.2),1.4,p==0.?9.:12.);
+ if(veil>.5){gl_PointSize*=2.6;gl_Position.z+=.035*gl_Position.w*.02;if(p<1.5)gl_PointSize=0.;}
+ if(vis<.5)gl_Position=vec4(2.,2.,2.,1.);}`;
+const FS=`precision mediump float;varying vec3 col;varying float vis;void main(){vec2 q=gl_PointCoord-.5;if(vis<.5||dot(q,q)>.25)discard;gl_FragColor=vec4(col,1.);}`;
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o}
+let U={};
+function boot(){const g=gl.createProgram();gl.attachShader(g,sh(gl.VERTEX_SHADER,VS));gl.attachShader(g,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(g);if(!gl.getProgramParameter(g,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(g));gl.useProgram(g);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+ [['a',3,0],['b',3,3],['n',3,6],['k',2,9]].forEach(([q,s,o])=>{const l=gl.getAttribLocation(g,q);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,44,o*4)});
+ U={};for(const u of['V','eye','pup','pg','pk','now','open','breath','px','veil','pupS'])U[u]=gl.getUniformLocation(g,u);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(.012,.018,.016,1)}
+boot();cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',boot);
+/* ---------- sound: the echo is worked out from the same points you see ---------- */
+let ac=null,out=null;
+function audio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.threshold.value=-14;out.connect(ac.destination)}catch(e){ac=null}}
+const VOICE={ // f0, f1, seconds, how much noise
+ you:[1500,520,.030,.45],drip:[1250,2100,.045,0],mum:[3900,2100,.022,.12],pup:[3300,4300,.075,.0]};
+function shape(v,rate,dull){const[a,b,s,nz]=VOICE[v],n=Math.floor(s*rate),o=new Float32Array(n);let ph=0,lp=0;
+ for(let i=0;i<n;i++){const t=i/n;ph+=6.2832*mix(a,b,t)*(dull?.8:1)/rate;let x=Math.sin(ph)*(1-nz)+(Math.random()*2-1)*nz;lp+=(x-lp)*(dull?.35:1);o[i]=lp*Math.sin(3.1416*Math.pow(t,.45))}return o}
+function echo(v,src,loud){ // returns the finished sound: the noise, then every wall answering when it answers
+ const rate=ac?ac.sampleRate:44100,len=Math.floor(rate*4.2),b=[new Float32Array(len),new Float32Array(len)],dry=shape(v,rate,0),wet=shape(v,rate,1);
+ const e=cam.p,own=src===e,rt=[Math.cos(cam.yaw),0,Math.sin(cam.yaw)];const add=(w,at,g,pan)=>{const L=g*Math.sqrt(.5-.5*pan),Q=g*Math.sqrt(.5+.5*pan),n=Math.min(w.length,len-at);for(let i=0;i<n;i++){b[0][at+i]+=w[i]*L;b[1][at+i]+=w[i]*Q}};
+ const D=Math.hypot(src[0]-e[0],src[1]-e[1],src[2]-e[2]);const pn=D>.1?cl(((src[0]-e[0])*rt[0]+(src[2]-e[2])*rt[2])/D,-1,1)*.8:0;
+ add(dry,Math.floor(D/C*rate),loud,pn);
+ for(let i=0,j=Math.floor(Math.random()*37);j<N&&i<2600;i++,j+=29){const o=j*11,x=P[o],y=P[o+1],z=P[o+2];if(P[o+9]==3)continue;
+  const d1=Math.hypot(x-src[0],y-src[1],z-src[2]),d2=Math.hypot(x-e[0],y-e[1],z-e[2]);const at=Math.floor((d1+d2)/C*rate);if(at>=len-wet.length)continue;
+  add(wet,at,loud*.16*(Math.random()<.5?-1:1)/(1+d1*.22)/(1+d2*.22)*Math.exp(-(d1+d2)*.018),cl(((x-e[0])*rt[0]+(z-e[2])*rt[2])/(d2||1),-1,1)*.85)}
+ return b}
+function sound(v,src,loud){if(!ac)return;try{const b=echo(v,src,loud),B=ac.createBuffer(2,b[0].length,ac.sampleRate);B.copyToChannel(b[0],0);B.copyToChannel(b[1],1);const s=ac.createBufferSource();s.buffer=B;s.connect(out);s.start()}catch(e){}}
+function thud(g=.5){if(!ac)return;const o=ac.createOscillator(),q=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(62,t+.13);q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(g,t+.006);q.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(q).connect(out);o.start(t);o.stop(t+.25)}
+/* ---------- going in ---------- */
+const pings=Array.from({length:K},()=>({p:[0,0,0],t:-99,s:0,own:1}));let pi=0;
+function ping(v,src,s,loud,own=1){pings[pi++%K]={p:src.slice(),t:T,s,own};sound(v,src,loud)}
+const STEPS=[2,-5,-12,-19.5,-27,-34.5,-42,-50.2];
+const LINES=['The cave answers. Everything you see is just sound, coming back.',
+ 'Everybody on Thesuram knows that bats come out of eggs. Everything does, except people.',
+ 'It\u2019s only that nobody has ever found one.',
+ 'Somebody\u2019s uncle has, of course. He won\u2019t say where.',
+ 'So you\u2019ve come to look for the shells.',
+ 'There aren\u2019t any shells.',
+ 'Oh.'];
+let T=0,step=0,stage='front',quiet=0,birth=-1,done={},started=0,nextDrip=4;
+const cam={p:[cx(2),cy(2),2],yaw:0,pitch:0,z:2,to:2,dy:0,dp:0};
+const wing={v:0,to:0},pup={p:[0,0,0],s:0};
+let sayT=0;function say(t){const e=$('say');clearTimeout(sayT);e.style.opacity=0;sayT=setTimeout(()=>{e.textContent=t;e.style.opacity=1},e.textContent?650:60)}
+const hint=t=>{$('hint').textContent=t};
+function call(){if(stage=='front'||stage=='end')return;
+ if(stage=='in'){if(Math.abs(cam.z-cam.to)>1.6)return;ping('you',cam.p,1,.75);
+  if(step<LINES.length)say(LINES[step]);step++;hint(step<2?'Tap for another. Drag to look around.':'');
+  if(step<STEPS.length)setTimeout(()=>{cam.to=STEPS[step]},2300);
+  if(step==LINES.length){stage='hush';quiet=0;setTimeout(()=>{if(stage=='hush')say('That\u2019s all of them, asleep. And one who isn\u2019t.')},4200);setTimeout(()=>{if(stage=='hush')hint('Hush now. Hands in your lap.')},8200)}}
+ else if(stage=='hush'){ping('you',cam.p,.5,.3);if(birth<0||birth<9){quiet=-1;birth=-1;done={};wing.to=0;say('She stops, and waits for you to be quiet.')}}}
+/* what happens if you're quiet. all of it is lit by her voice, not yours. */
+const mouth=[mx,my-.92,mz+.5];
+function once(k,t,f){if(birth>=t&&!done[k]){done[k]=1;f()}}
+function story(dt){if(stage!='hush'||step<LINES.length)return;quiet+=dt;if(birth<0){if(quiet>10&&Math.abs(cam.z-cam.to)<.3)birth=0;else return}
+ birth+=dt;const hers=(k,t,n,s=.9)=>{for(let i=0;i<n;i++)once(k+i,t+i*.13,()=>ping('mum',mouth,s/(1+i*.7),.34,0))};
+ hers('a',.1,3);once('l1',1.4,()=>{hint('');say('Now it\u2019s her voice you\u2019re seeing by.')});hers('b',4.6,3);once('w',6.6,()=>{wing.to=1});hers('c',7.4,4,1);
+ once('l2',8.6,()=>say('She\u2019s opened her wings. She isn\u2019t going anywhere.'));hers('d',11.6,4,1);
+ const t0=13.4;hers('f0',t0-.35,5,1);if(birth>t0-1.4&&pup.s<1)pup.s=sm((birth-t0+1.4)/1.3);
+ const a=[mx,my+.36,mz+.42],b=[mx,my-.3,mz+.63];const f=cl((birth-t0-.35)/.95);let g=f*f;pup.p=[a[0],mix(a[1],b[1],g)+(f>=1?.05*Math.exp(-(birth-t0-1.3)*4)*Math.sin((birth-t0-1.3)*16):0),mix(a[2],b[2],sm(f))];
+ once('w2',t0+.5,()=>{wing.to=.42});once('pup',t0+1.3,()=>{thud(.42);say('pup.')});
+ hers('e',t0+3.4,3,.9);once('l3',t0+4.6,()=>say('That isn\u2019t an egg.'));
+ once('cry',t0+9.2,()=>{say('');ping('pup',[pup.p[0],pup.p[1]-.2,pup.p[2]+.2],1.25,.3,0)});once('cry2',t0+9.75,()=>ping('pup',[pup.p[0],pup.p[1]-.2,pup.p[2]+.2],.8,.2,0));
+ once('l4',t0+11.4,()=>say('It isn\u2019t looking for anything yet. It\u2019s only saying that it\u2019s here.'));hers('f',t0+14.6,2,.9);
+ once('l5',t0+17.6,()=>say('You\u2019ll have to walk home and tell everybody. People aren\u2019t the only ones.'));
+ once('sl',t0+19,()=>{});hers('g',t0+21.5,2,.8);once('l6',t0+24.6,()=>{say('That\u2019s everybody, and one.');stage='end';
+  // and the whole roof wakes up and says so
+  for(let i=0;i<7;i++)setTimeout(()=>{const a=i*2.4;ping('mum',[mx+4.2*Math.cos(a),my+3.2,mz+3.4*Math.sin(a)],.62,.13,0)},500+i*330+(i*i%3)*90)})}
+function after(dt){if(stage!='end')return;birth+=dt;if(birth>49&&$('again').hidden){$('again').hidden=false}
+ if(Math.random()<dt*.16)ping('mum',mouth,.75,.16,0);else if(Math.random()<dt*.1)ping('pup',[pup.p[0],pup.p[1]-.2,pup.p[2]+.2],.75,.1,0)}
+/* ---------- each frame ---------- */
+function view(){const w=cv.width,h=cv.height,asp=w/h,fov=asp<1?1.12:.98,f=1/Math.tan(fov/2),n=.08,fr=70,cyw=Math.cos(cam.yaw),syw=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+ const r=[cyw,0,syw],F=[syw*cp,sp,-cyw*cp],u=[-syw*sp,cp,cyw*sp],e=cam.p,d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const X=f/asp,Y=f,A=(fr+n)/(n-fr),B=2*fr*n/(n-fr);
+ return{m:new Float32Array([r[0]*X,u[0]*Y,-F[0]*A,F[0],r[1]*X,u[1]*Y,-F[1]*A,F[1],r[2]*X,u[2]*Y,-F[2]*A,F[2],-d(r,e)*X,-d(u,e)*Y,d(F,e)*A+B,-d(F,e)]),px:h*f/2}}
+function size(){const q=Math.min(devicePixelRatio||1,2),w=Math.round(innerWidth*q),h=Math.round(innerHeight*q);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}}
+function tick(dt){T+=dt;
+ const gap=cam.to-cam.z;cam.z+=Math.sign(gap)*Math.min(Math.abs(gap),dt*Math.min(3.4,.25+Math.abs(gap)*1.3));
+ const walk=Math.min(1,Math.abs(gap));cam.p=[cx(cam.z),cy(cam.z)+.07*Math.sin(T*6.2)*walk,cam.z];
+ const last=step>=LINES.length?sm((cam.z- -43)/-5.5):0,lk=last?[mx,my-.22,mz]:null,az=cam.z-5;let yw=Math.atan2(cx(az)-cam.p[0],5),pt=Math.atan2(cy(az)-cam.p[1],5)*.8;
+ if(lk){const X=lk[0]-cam.p[0],Y=lk[1]-cam.p[1],Z=cam.p[2]-lk[2];yw=mix(yw,Math.atan2(X,Z),last);pt=mix(pt,Math.atan2(Y,Math.hypot(X,Z)),last)}
+ if(!drag&&(walk>.5||stage=='hush'&&birth>5)){cam.dy*=Math.exp(-dt*.9);cam.dp*=Math.exp(-dt*.9)}
+ cam.yaw=yw+cam.dy;cam.pitch=cl(pt+cam.dp,-1.3,1.3);
+ wing.v+=(wing.to-wing.v)*(1-Math.exp(-dt*(birth>13?5:1.5)));
+ if(T>nextDrip&&stage!='hush'&&stage!='end'){nextDrip=T+5+Math.random()*7;const z=cam.z-mix(-2,13,Math.random());ping('drip',[cx(z)+mix(-1.5,1.5,Math.random()),cy(z)-1.7,z],.34,.07,1)}
+ story(dt);after(dt)}
+function draw(){size();const v=view();gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(U.V,false,v.m);gl.uniform3fv(U.eye,cam.p);gl.uniform3fv(U.pup,pup.p);gl.uniform1f(U.pupS,pup.s);
+ const g=[],k=[];for(const q of pings){g.push(...q.p,q.t);k.push(q.s,q.own)}gl.uniform4fv(U.pg,g);gl.uniform2fv(U.pk,k);
+ gl.uniform1f(U.now,T);gl.uniform1f(U.open,wing.v);gl.uniform1f(U.breath,Math.sin(T*1.7));gl.uniform1f(U.px,v.px);
+ gl.colorMask(false,false,false,false);gl.uniform1f(U.veil,1);gl.drawArrays(gl.POINTS,M,N-M);
+ gl.colorMask(true,true,true,true);gl.uniform1f(U.veil,0);gl.drawArrays(gl.POINTS,0,N)}
+let lastT=0;function frame(t){const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(!window.HOLD){tick(dt);draw()}requestAnimationFrame(frame)}
+/* ---------- hands ---------- */
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,a:cam.dy,b:cam.dp,m:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}} );
+cv.addEventListener('pointermove',e=>{if(!drag)return;const X=e.clientX-drag.x,Y=e.clientY-drag.y;drag.m=Math.max(drag.m,Math.hypot(X,Y));if(drag.m>9){const s=3.4/Math.min(innerWidth,innerHeight);cam.dy=drag.a-X*s;cam.dp=cl(drag.b+Y*s,-1.2,1.2)}});
+cv.addEventListener('pointerup',()=>{if(drag&&drag.m<=9)call();drag=null});cv.addEventListener('pointercancel',()=>{drag=null});
+addEventListener('keydown',e=>{if(e.target.tagName=='BUTTON'||e.repeat)return;if(e.key==' '||e.key=='Enter'){e.preventDefault();call()}
+ const m={ArrowLeft:[-.25,0],ArrowRight:[.25,0],ArrowUp:[0,.18],ArrowDown:[0,-.18]}[e.key];if(m){cam.dy+=m[0];cam.dp=cl(cam.dp+m[1],-1.2,1.2)}});
+function begin(){audio();if(ac&&ac.state=='suspended')ac.resume();step=0;stage='in';birth=-1;quiet=0;done={};wing.v=wing.to=0;pup.s=0;cam.z=cam.to=STEPS[0];cam.dy=cam.dp=0;for(const q of pings){q.t=-99;q.s=0}
+ $('front').style.opacity=0;setTimeout(()=>{$('front').hidden=true},1200);$('again').hidden=true;$('say').textContent='';hint('Tap the dark.');cv.focus();nextDrip=T+3}
+$('go').onclick=begin;$('again').onclick=begin;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
