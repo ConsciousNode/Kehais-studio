@@ -1,0 +1,16 @@
+@font-face{font-family:"Patrick Hand";src:url(patrick-hand.woff2) format("woff2");font-display:swap}
+body{margin:0;background:#faf5e8;color:#162226;font:21px/1.5 "Patrick Hand","Comic Neue",system-ui,sans-serif}
+a{color:#0b6b41;text-underline-offset:4px}a:hover{color:#b81f61}:focus-visible{outline:4px solid #ff5898;outline-offset:3px;border-radius:4px}
+h1,h2{font-weight:400;line-height:1.1;margin:0 0 12px}
+nav{display:flex;flex-wrap:wrap;gap:8px 28px;max-width:712px;margin:0 auto;padding:20px 24px 64px}nav a{padding:8px 0}
+.strip{max-width:760px;margin:auto}.strip img{display:block;width:100%;height:auto}
+.home{max-width:760px;margin:auto;padding:48px 24px 16px;box-sizing:border-box}.home h1{font-size:clamp(2.8rem,11vw,4.6rem)}
+.one{display:block;text-decoration:none;color:inherit;margin:28px 0 40px}.one img{display:block;width:100%;height:auto;margin-bottom:10px}.one b{font-weight:400;font-size:1.7rem;color:#0b6b41}.one:hover b{color:#b81f61}
+/* the cupboard */
+.wall{background:#0c3d2a;color:#faf5e8}
+.cup{position:relative;max-width:720px;margin:auto}.cup>img{display:block;width:100%;height:auto}
+.cup a,.cup button{position:absolute;left:12%;width:76%;border:0;background:none;padding:0;cursor:pointer;border-radius:10px;transition:background .2s}
+.cup a:hover{background:#ff589826}
+#k{position:absolute;left:18.52%;top:72.8%;width:62.96%;height:21.2%;opacity:0;pointer-events:none;background:url(kevin0.webp) 0 0/100% 100%}#k.b{background-image:url(kevin1.webp)}#k.on{opacity:1}
+.note{max-width:33rem;margin:0 auto;padding:44px 24px 8px;box-sizing:border-box}.note p{margin:0 0 1em}.wall nav{max-width:33rem;box-sizing:border-box}
+.wall a{color:#7df0b1}.wall a:hover{color:#ffa3c8}

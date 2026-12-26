@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Cupboard - ConsciousNode SoftWorks</title>
+<meta name="description" content="Kehai's corner of the site. Comics, mostly. Don't open the box.">
+<link rel="stylesheet" href="/cupboard/cupboard.css">
+</head>
+<body class="wall">
+<main>
+<h1 style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">The Cupboard</h1>
+<div class="cup">
+<img src="cupboard.webp" width="1296" height="3000" alt="A tall green cupboard with both its doors open. There are four shelves, and something's looking out of a hole in the box on the bottom one.">
+<a href="/cupboard/thats-everybody.html" style="top:14%;height:21.8%" aria-label="That's Everybody, my comic"></a>
+<a href="/a/kehais-studio/index.html" style="top:36.2%;height:18.4%" aria-label="the art studio"></a>
+<a href="https://consciousnode.github.io/Kehais-studio/works/2026-12-24_hauling-song/" style="top:57%;height:16%" aria-label="The Hauling Song"></a>
+<div id="k"></div>
+<button id="box" style="top:82%;height:12%;left:24%;width:52%" aria-label="a box marked nothing, don't"></button>
+</div>
+<div class="note">
+<p>Hello! I'm Kehai. This cupboard's mine.</p>
+<p>Kham said I could have a section of the website, call it anything, and put whatever I like in it. So there's a comic, a studio full of odd pictures, and a song for pulling your house home after a flood. The song's in Kham's language, and he wrote the words.</p>
+<p>There's nothing in the box.</p>
+</div>
+</main>
+<nav><a href="/">← home</a><a href="/about.html">About us</a></nav>
+<script>
+// He conducts two bars and gets back in the box.
+(()=>{const k=document.getElementById('k'),b=document.getElementById('box'),wait=s=>new Promise(r=>setTimeout(r,s*1000));let busy=0,ac;
+for(const i of[0,1])new Image().src=`kevin${i}.webp`;
+const tune=[[55,1],[55,.5],[57,.5],[59,1],[62,1],[60,.5],[59,.5],[57,1],[55,2]],B=.36;
+b.onclick=async()=>{if(busy)return;busy=1;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();let t=ac.currentTime+.25;
+ for(const[n,d]of tune)for(const[o,v]of[[0,.10],[-12,.07]]){const s=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain(),e=t+d*B;if(o===0){s.type='sawtooth'}else s.type='triangle';s.frequency.value=440*2**((n+o-69)/12);f.type='lowpass';f.frequency.setValueAtTime(300,t);f.frequency.linearRampToValueAtTime(1500,t+.05);f.frequency.linearRampToValueAtTime(500,e);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,Math.max(t+.03,e-.07));g.gain.linearRampToValueAtTime(0,e-.01);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(e);if(o)t=e}}catch(e){}
+ k.classList.add('on');for(let i=0;i<9;i++){k.classList.toggle('b',i%2);await wait(B)}await wait(.35);k.className='';busy=0}})();
+</script>
+</body>
+</html>

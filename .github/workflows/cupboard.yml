@@ -1,0 +1,25 @@
+# Carries the cupboard/ folder, and only that folder, to consciousnodesoftworks.neocities.org
+# through Neocities' own API. Needs one repository secret, NEOCITIES_API_KEY. Never deletes anything.
+name: The Cupboard to Neocities
+on:
+  push:
+    branches: [main]
+    paths: ['cupboard/**', '.github/workflows/cupboard.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  carry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Carry it over
+        env:
+          KEY: ${{ secrets.NEOCITIES_API_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "No key yet, so nothing was sent."; exit 0; fi
+          args=()
+          while IFS= read -r f; do args+=(-F "$f=@$f"); done < <(find cupboard -type f | sort)
+          echo "Sending $(( ${#args[@]} / 2 )) files"
+          curl -sS --fail-with-body -H "Authorization: Bearer $KEY" "${args[@]}" https://neocities.org/api/upload | tee out.json
+          grep -q '"success"' out.json
