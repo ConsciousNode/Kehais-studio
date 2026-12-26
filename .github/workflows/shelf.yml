@@ -18,4 +18,4 @@ jobs:
       - name: Shelf
         env:
           KEY: ${{ secrets.NEOCITIES_API_KEY }}
-        run: python3 -u .github/shelf.py look
+        run: python3 -u .github/shelf.py
