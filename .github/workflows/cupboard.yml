@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency: neocities
+concurrency: neocities-studio
 jobs:
   carry:
     runs-on: ubuntu-latest

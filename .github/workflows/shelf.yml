@@ -8,7 +8,7 @@ on:
     paths: ['.github/shelf.py', '.github/workflows/shelf.yml']
 permissions:
   contents: read
-concurrency: neocities
+concurrency: neocities-shelf
 jobs:
   shelf:
     runs-on: ubuntu-latest
