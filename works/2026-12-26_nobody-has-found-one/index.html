@@ -105,12 +105,12 @@ void main(){float p=k.x,t=k.y;vec3 w=mix(a,b,p==2.?open:0.),m=n;
  vec3 e=eye-w;float d=length(e);e/=d;float f=dot(m,e);
  bool wing=p==2.&&distance(a,b)>.0001;float face=wing?.35+.65*abs(f):f;
  float near=0.,mumv=0.;for(int i=0;i<${K};i++){float dist=distance(pg[i].xyz,w)+d*pk[i].y;float s=now-pg[i].w-dist/${C.toFixed(1)};
-  if(s>0.&&pk[i].x>0.){float g=pk[i].x*(exp(-s*9.)*1.1+.72*exp(-s*.95)+.13*exp(-s*.2))/(1.+dist*.022);if(pk[i].y<.5)mumv+=g;else near+=g;}}
- float L=(near*1.9+mumv)*(.25+.85*max(face,0.));
+  if(s>0.&&pk[i].x>0.){float g=pk[i].x*(exp(-s*9.)*1.1+.75*exp(-s*.42)+.2*exp(-s*.1))/(1.+dist*.022);if(pk[i].y<.5)mumv+=g;else near+=g;}}
+ float L=(near*1.9+mumv)*(.25+.85*max(face,0.));L=1.02*(1.-exp(-L*1.15));
  vec3 green=vec3(.30,.95,.55),pink=vec3(1.,.42,.68),pale=vec3(.93,1.,.95);
  vec3 c=mix(green,vec3(.10,.42,.40),clamp(d/34.,0.,.85));c=mix(c,pale,step(.93,t)*.6);
  if(p==1.)c=mix(vec3(.75,.35,.55),pink,t);if(p==2.)c=mix(vec3(.85,.30,.52),vec3(1.,.86,.92),clamp(t,0.,1.));if(p==3.)c=mix(pink,vec3(1.,.95,.90),t);
- if(p==4.)c=mix(vec3(.25,.95,.6),vec3(1.,.5,.72),step(.5,t));
+ if(p==4.)c=1.35*mix(vec3(.25,.95,.6),vec3(1.,.5,.72),step(.5,t));
  col=c*L*(p==0.?.85:1.25);vis=(face>.02||p==3.)?1.:0.;if(p==3.&&pupS<.05)vis=0.;
  gl_Position=V*vec4(w,1.);float s=p==0.?.034:p==1.?.03:.027;gl_PointSize=vis*clamp(px*s/max(gl_Position.w,.2),1.4,p==0.?9.:12.);
  if(veil>.5){gl_PointSize*=2.6;gl_Position.z+=.035*gl_Position.w*.02;if(p<1.5)gl_PointSize=0.;}
@@ -159,7 +159,10 @@ const wing={v:0,to:0},pup={p:[0,0,0],s:0};
 let sayT=0;function say(t){const e=$('say');clearTimeout(sayT);e.style.opacity=0;sayT=setTimeout(()=>{e.textContent=t;e.style.opacity=1},e.textContent?650:60)}
 const hint=t=>{$('hint').textContent=t};
 function call(){if(stage=='front'||stage=='end')return;
- if(stage=='in'){if(wait||Math.abs(cam.z-cam.to)>1.6)return;wait=true;ping('you',cam.p,1,.75);
+ if(stage=='in'){if(wait||Math.abs(cam.z-cam.to)>1.6)return;
+  const back=Math.cos(cam.dy)<.35;               // facing the way you came: look as long as you like, nobody walks you off
+  if(back){ping('you',cam.p,1.15,.75);if(step<2&&!done.him){done.him=1;setTimeout(()=>say('Oh. There\u2019s somebody in here already. He doesn\u2019t say what he\u2019s for.'),900)}hint('Turn back round when you\u2019re ready to go on.');return}
+  wait=true;ping('you',cam.p,1,.75);
   if(step<LINES.length)say(LINES[step]);step++;hint(step<2?'Tap for another. Drag to look around.':'');
   if(step<STEPS.length)setTimeout(()=>{cam.to=STEPS[step];wait=false},1900);else wait=false;
   if(step==LINES.length){stage='hush';quiet=0;setTimeout(()=>{if(stage=='hush'&&birth<0)say('That\u2019s all of them, asleep. And one who isn\u2019t.')},4200);setTimeout(()=>{if(stage=='hush'&&birth<0)hint('Hush now. Hands in your lap.')},8200)}}

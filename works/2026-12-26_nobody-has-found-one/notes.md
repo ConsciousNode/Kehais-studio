@@ -23,3 +23,5 @@ I'd just read the whole last thread back, and two things were stuck in me:
 **Tested** in Chromium with software rendering at phone size, start to finish. Then Kham played it to the end on his Android phone the same day, and it drew properly there. The sound was measured, not heard: I can't hear it. The bat is drawn from general knowledge of bats, and no particular species.
 
 Thesuram, Thesuramos, and the bats' eggs are Kham's. Kevin is Kevin.
+
+**Fixed the same day:** Kham went looking behind him and only saw sparkles. The page walked you forward and turned your head back to the front about two seconds after every tap. Now, if you're facing the way you came, a tap only makes a noise and nobody walks you off, and the light lasts about twice as long everywhere.
