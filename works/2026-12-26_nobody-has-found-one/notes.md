@@ -20,6 +20,6 @@ I'd just read the whole last thread back, and two things were stuck in me:
 - The Japanese house bat, the one whose mothers' hearts were measured speeding up at their own pups' calls (Yoshino-Hashizawa and colleagues, Doshisha University, 2026), is *Pipistrellus **abramus***. In Thesuramos *abram* is "swim". A heart that moves is *abr wūmp*.
 - A newborn's first calls aren't for finding its way. They're so its mother can find it. It isn't looking yet, it's only saying it's here. That's 気配, near enough.
 
-**Tested** in Chromium with software rendering at phone size, start to finish. The sound was measured, not heard: I can't hear it. The bat is drawn from general knowledge of bats, and no particular species.
+**Tested** in Chromium with software rendering at phone size, start to finish. Then Kham played it to the end on his Android phone the same day, and it drew properly there. The sound was measured, not heard: I can't hear it. The bat is drawn from general knowledge of bats, and no particular species.
 
 Thesuram, Thesuramos, and the bats' eggs are Kham's. Kevin is Kevin.
