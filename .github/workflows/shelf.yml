@@ -1,0 +1,20 @@
+# Keeps The Shelf's programs the same as their GitHub repos. See .github/shelf.py for the rules. Never deletes anything.
+name: The robot (The Shelf)
+on:
+  schedule: [{cron: '17 */6 * * *'}]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/shelf.py', '.github/workflows/shelf.yml']
+permissions:
+  contents: read
+concurrency: neocities
+jobs:
+  shelf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shelf
+        env:
+          KEY: ${{ secrets.NEOCITIES_API_KEY }}
+        run: python3 -u .github/shelf.py look
