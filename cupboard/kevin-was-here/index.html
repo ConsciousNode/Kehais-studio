@@ -39,7 +39,7 @@ input[type=range]{width:100%;min-width:0;accent-color:#ff5898;height:30px;margin
 .on2{background:#7df0b1!important;color:#06180f!important}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 @media (min-width:900px){#app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 330px}#bar{overflow:auto;padding:20px 0}#poses{flex-wrap:wrap;justify-content:center}#sl{grid-template-columns:1fr}.acts{flex-wrap:wrap}}
-@media (max-width:380px){.acts>*{padding:11px 9px;font-size:1.05rem}}
+@media (max-width:440px){.acts{gap:6px;padding:0 8px}.acts>*{padding:11px 10px;font-size:1.05rem}}
 </style>
 </head>
 <body>
@@ -68,7 +68,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
       <button id="flip">Flip</button><button class="big" id="snap">Take it</button><button id="hat1">Crown</button><button id="shut1">Close</button>
     </div>
     <div class="acts" id="aStill" hidden>
-      <button id="again">Again</button><button id="rub">Hide bits</button><button id="hat2">Crown</button><button class="big" id="save">Save</button>
+      <button id="again">Again</button><button id="rub">Hide bits</button><button id="hat2">Crown</button><button id="send" hidden>Send</button><button class="big" id="save">Save</button>
     </div>
   </div>
 </div>
@@ -300,9 +300,10 @@ $('again').onclick=()=>{if(S.fromCam)live();else{show('');hello()}};$('shut1').o
 $('rub').onclick=()=>{S.rub=!S.rub;$('rub').classList.toggle('on2',S.rub);$('rub').textContent=S.rub?'Done':'Hide bits';if(S.rub&&S.rubbed){MX.clearRect(0,0,S.w,S.h);S.rubbed=false}S.dirty=true;say(S.rub?'Rub him out wherever something\u2019s in front of him.':'There. He\u2019s behind it.',3000)};
 async function made(){const W=S.img.width,H=S.img.height,c=document.createElement('canvas');c.width=W;c.height=H;draw(Math.min(2000,Math.max(300,Math.round(unit()*U*W/S.w))),2);
   const lw=layer.width,lh=layer.height;layer.width=W;layer.height=H;paint(c.getContext('2d'),W,H);layer.width=lw;layer.height=lh;stale=true;return new Promise(r=>c.toBlob(r,'image/jpeg',.93))}
-$('save').onclick=async()=>{const b=await made(),f=new File([b],'kevin-was-here.jpg',{type:'image/jpeg'});
-  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);say('Saved. Nobody will ever know.')};
+const file=async()=>new File([await made()],'kevin-was-here-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'.jpg',{type:'image/jpeg'});
+$('save').onclick=async()=>{const f=await file(),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);say('Saved to your downloads. Nobody will ever know.',3400)};
+$('send').onclick=async()=>{try{await navigator.share({files:[await file()]})}catch(e){if(e.name!=='AbortError')say('It wouldn\u2019t send. Try Save.')}};
+try{$('send').hidden=!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]}))}catch(e){$('send').hidden=true}
 addEventListener('resize',()=>{if(S.mode){fit();stale=true}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.mode==='live'&&S.stream&&!S.stream.active)live()});
 function hello(){draw(680,2,{...K,yaw:-18,head:55,pitch:8,hat:1,cur:POSES[0],light:{sun:[-.45,.75,.6],sunC:[1.15,1.1,1.05],amb:[.42,.45,.46]}});const x=$('him').getContext('2d');x.clearRect(0,0,680,680);x.drawImage(glc,0,0)}
