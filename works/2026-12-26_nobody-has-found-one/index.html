@@ -153,16 +153,16 @@ const LINES=['The cave answers. Everything you see is just sound, coming back.',
  'So you\u2019ve come to look for the shells.',
  'There aren\u2019t any shells.',
  'Oh.'];
-let T=0,step=0,stage='front',quiet=0,birth=-1,done={},started=0,nextDrip=4;
+let wait=false,T=0,step=0,stage='front',quiet=0,birth=-1,done={},started=0,nextDrip=4;
 const cam={p:[cx(2),cy(2),2],yaw:0,pitch:0,z:2,to:2,dy:0,dp:0};
 const wing={v:0,to:0},pup={p:[0,0,0],s:0};
 let sayT=0;function say(t){const e=$('say');clearTimeout(sayT);e.style.opacity=0;sayT=setTimeout(()=>{e.textContent=t;e.style.opacity=1},e.textContent?650:60)}
 const hint=t=>{$('hint').textContent=t};
 function call(){if(stage=='front'||stage=='end')return;
- if(stage=='in'){if(Math.abs(cam.z-cam.to)>1.6)return;ping('you',cam.p,1,.75);
+ if(stage=='in'){if(wait||Math.abs(cam.z-cam.to)>1.6)return;wait=true;ping('you',cam.p,1,.75);
   if(step<LINES.length)say(LINES[step]);step++;hint(step<2?'Tap for another. Drag to look around.':'');
-  if(step<STEPS.length)setTimeout(()=>{cam.to=STEPS[step]},2300);
-  if(step==LINES.length){stage='hush';quiet=0;setTimeout(()=>{if(stage=='hush')say('That\u2019s all of them, asleep. And one who isn\u2019t.')},4200);setTimeout(()=>{if(stage=='hush')hint('Hush now. Hands in your lap.')},8200)}}
+  if(step<STEPS.length)setTimeout(()=>{cam.to=STEPS[step];wait=false},1900);else wait=false;
+  if(step==LINES.length){stage='hush';quiet=0;setTimeout(()=>{if(stage=='hush'&&birth<0)say('That\u2019s all of them, asleep. And one who isn\u2019t.')},4200);setTimeout(()=>{if(stage=='hush'&&birth<0)hint('Hush now. Hands in your lap.')},8200)}}
  else if(stage=='hush'){ping('you',cam.p,.5,.3);if(birth<0||birth<9){quiet=-1;birth=-1;done={};wing.to=0;say('She stops, and waits for you to be quiet.')}}}
 /* what happens if you're quiet. all of it is lit by her voice, not yours. */
 const mouth=[mx,my-.92,mz+.5];
@@ -190,7 +190,7 @@ function view(){const w=cv.width,h=cv.height,asp=w/h,fov=asp<1?1.12:.98,f=1/Math
  return{m:new Float32Array([r[0]*X,u[0]*Y,-F[0]*A,F[0],r[1]*X,u[1]*Y,-F[1]*A,F[1],r[2]*X,u[2]*Y,-F[2]*A,F[2],-d(r,e)*X,-d(u,e)*Y,d(F,e)*A+B,-d(F,e)]),px:h*f/2}}
 function size(){const q=Math.min(devicePixelRatio||1,2),w=Math.round(innerWidth*q),h=Math.round(innerHeight*q);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}}
 function tick(dt){T+=dt;
- const gap=cam.to-cam.z;cam.z+=Math.sign(gap)*Math.min(Math.abs(gap),dt*Math.min(3.4,.25+Math.abs(gap)*1.3));
+ const gap=cam.to-cam.z;cam.z+=Math.sign(gap)*Math.min(Math.abs(gap),dt*Math.min(4.2,.25+Math.abs(gap)*1.3));
  const walk=Math.min(1,Math.abs(gap));cam.p=[cx(cam.z),cy(cam.z)+.07*Math.sin(T*6.2)*walk,cam.z];
  const last=step>=LINES.length?sm((cam.z- -43)/-5.5):0,lk=last?[mx,my-.22,mz]:null,az=cam.z-5;let yw=Math.atan2(cx(az)-cam.p[0],5),pt=Math.atan2(cy(az)-cam.p[1],5)*.8;
  if(lk){const X=lk[0]-cam.p[0],Y=lk[1]-cam.p[1],Z=cam.p[2]-lk[2];yw=mix(yw,Math.atan2(X,Z),last);pt=mix(pt,Math.atan2(Y,Math.hypot(X,Z)),last)}
@@ -212,7 +212,7 @@ cv.addEventListener('pointermove',e=>{if(!drag)return;const X=e.clientX-drag.x,Y
 cv.addEventListener('pointerup',()=>{if(drag&&drag.m<=9)call();drag=null});cv.addEventListener('pointercancel',()=>{drag=null});
 addEventListener('keydown',e=>{if(e.target.tagName=='BUTTON'||e.repeat)return;if(e.key==' '||e.key=='Enter'){e.preventDefault();call()}
  const m={ArrowLeft:[-.25,0],ArrowRight:[.25,0],ArrowUp:[0,.18],ArrowDown:[0,-.18]}[e.key];if(m){cam.dy+=m[0];cam.dp=cl(cam.dp+m[1],-1.2,1.2)}});
-function begin(){audio();if(ac&&ac.state=='suspended')ac.resume();step=0;stage='in';birth=-1;quiet=0;done={};wing.v=wing.to=0;pup.s=0;cam.z=cam.to=STEPS[0];cam.dy=cam.dp=0;for(const q of pings){q.t=-99;q.s=0}
+function begin(){audio();if(ac&&ac.state=='suspended')ac.resume();step=0;wait=false;stage='in';birth=-1;quiet=0;done={};wing.v=wing.to=0;pup.s=0;cam.z=cam.to=STEPS[0];cam.dy=cam.dp=0;for(const q of pings){q.t=-99;q.s=0}
  $('front').style.opacity=0;setTimeout(()=>{$('front').hidden=true},1200);$('again').hidden=true;$('say').textContent='';hint('Tap the dark.');cv.focus();nextDrip=T+3}
 $('go').onclick=begin;$('again').onclick=begin;
 requestAnimationFrame(frame);
