@@ -623,6 +623,7 @@
             <button id="modePolar" type="button">Polar Radar</button>
             <button id="modeSurface" type="button">3D Relief</button>
             <button id="modeRoom" type="button">Room Sweep</button>
+            <button id="modeSolid" type="button">3D Room</button>
           </div>
           <select id="selPalette" style="width:auto; padding:5px 8px; font-size:12px;" aria-label="Color Palette">
             <option value="cave">Cave (Green &amp; Pink)</option>
@@ -771,9 +772,15 @@
         </div>
         <div style="display:flex; gap:6px;">
           <button id="btnFocus" class="btn btn-sm" style="flex:1; justify-content:center;" type="button">Focus</button>
+          <button id="btnSecond" class="btn btn-sm" style="flex:1; justify-content:center;" type="button">Second turn, for 3D</button>
           <button id="btnSaveTurn" class="btn btn-sm" style="flex:1; justify-content:center;" type="button">Save this turn</button>
         </div>
         <div style="font-size:11.5px; color:var(--muted);">Save this turn keeps the echoes themselves (distances and directions, no sound), so the picture can be developed again later.</div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>3D: how much higher the second turn was</span><span id="lblRise"></span></div>
+          <input id="rngRise" type="range" min="0.2" max="1" step="0.01" value="0.5">
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);"><strong>For 3D:</strong> do the first turn with the phone about belly-button high. Then press Second turn and go round again with it about eye level, arm still stretched out. Don't refresh in between.</div>
         <div class="toggle-row"><span>Take me out of the picture</span>
           <label class="switch"><input id="chkMe" type="checkbox" checked><span class="slider"></span></label></div>
         <div class="live-guide">
@@ -1049,6 +1056,9 @@
     pingCount: 0,
 
     // Acoustic image ring buffer (columns of RANGE_BINS)
+    ring: 0,               // 0 = first turn, 1 = second turn, held higher
+    arms: [0.6, 0.6],
+    rise: 0.5,             // metres the phone went up between the two turns
     turn: [],              // room sweep: { bins (raw), heading (rad) }
     arm: 0.6,              // metres from the middle of you to the phone
     cutMe: true,
@@ -1217,7 +1227,7 @@
     }
 
     // Room Sweep in the simulator: no magic beam. The phone goes round in a circle and hears almost everything.
-    if (state.viewMode === 'room') {
+    if (state.viewMode === 'room' || state.viewMode === 'solid') {
       const ax = Math.sin(angleRad) * state.arm, ay = Math.cos(angleRad) * state.arm;
       const add = (d, amp) => {
         const s = directOffset + Math.round((2 * d / SPEED_OF_SOUND) * sr);
@@ -1226,7 +1236,7 @@
       add(Math.max(0.15, state.arm - 0.12), 0.12); // you, standing there
       for (const pt of state.scenePoints) {
         const dx = pt.x * state.maxRange * 0.75 - ax, dy = pt.y * state.maxRange - ay;
-        const d = Math.max(0.1, Math.hypot(dx, dy));
+        const d = Math.max(0.1, Math.hypot(dx, dy, (pt.z || 0) - (state.ring ? state.rise : 0)));
         const facing = (dx * Math.sin(angleRad) + dy * Math.cos(angleRad)) / d;
         add(d, pt.refl * 0.05 * (0.6 + 0.4 * facing) / (0.45 + d * 0.85));
       }
@@ -1499,9 +1509,9 @@
       bins[b] = (peak / normDenom) * tgc;
     }
 
-    if (state.viewMode === 'room' && angleRad !== null && (state.source === 'sim' || directPeak > 1e-5)) {
-      state.turn.push({ bins: new Float32Array(bins), heading: angleRad, t: Date.now() });
-      if (state.turn.length > 480) state.turn.shift();
+    if ((state.viewMode === 'room' || state.viewMode === 'solid') && angleRad !== null && (state.source === 'sim' || directPeak > 1e-5)) {
+      state.turn.push({ bins: new Float32Array(bins), heading: angleRad, t: Date.now(), ring: state.ring });
+      if (state.turn.length > 700) state.turn.shift();
     }
 
     // Baseline capture or subtraction
@@ -1558,9 +1568,9 @@
     el.valPings.textContent = String(state.pingCount);
 
     // Once you're all the way round, focus by itself, once.
-    if (state.viewMode === 'room' && !state.focused && state.turn.length >= 40 && turnCoverage() >= 350) {
+    if (state.viewMode === 'room' && !state.focused && thisTurn().length >= 40 && turnCoverage() >= 350) {
       state.focused = true;
-      if (findFocus() !== null) showToast('All the way round, and focused. You can stop!');
+      if (findFocus() !== null) { showToast(state.ring ? 'That\'s both turns! Have a look at 3D Room.' : 'All the way round, and focused. You can stop!'); if (state.ring && state.source === 'live') { state.running = false; restartLoop(); setViewMode('solid'); } }
     }
     if (!skipRender) {
       renderImageCanvas();
@@ -1572,7 +1582,7 @@
   function stepPing(skipRender) {
     if (state.source === 'sim') {
       state.simTime += 1 / state.pingRate;
-      if (state.viewMode === 'room') {
+      if (state.viewMode === 'room' || state.viewMode === 'solid') {
         state.sweepAngle += (5 * Math.PI) / 180;
         const s = synthesizeAcousticPing(state.sweepAngle);
         processEchoFrame(s.rec, s.chirp, s.directOffset, state.sweepAngle, skipRender);
@@ -1621,6 +1631,8 @@
       renderPolar(ctx, w, h, dpr);
     } else if (state.viewMode === 'room') {
       renderSweep(ctx, w, h, dpr);
+    } else if (state.viewMode === 'solid') {
+      renderSolid(ctx, w, h, dpr);
     } else {
       renderSurface(ctx, w, h, dpr);
     }
@@ -1771,9 +1783,10 @@
     if (state.heading0 === null) state.heading0 = h;
     return h - state.heading0;
   }
+  const thisTurn = () => state.turn.filter(p => p.ring === state.ring);
   function turnCoverage() {
     const seen = new Set();
-    for (const p of state.turn) seen.add(((Math.round((p.heading * 180) / Math.PI / 10) % 36) + 36) % 36);
+    for (const p of thisTurn()) seen.add(((Math.round((p.heading * 180) / Math.PI / 10) % 36) + 36) % 36);
     return seen.size * 10;
   }
   const SW = 150;
@@ -1811,7 +1824,7 @@
     return s2 ? s4 / (s2 * s2) : 0;
   }
   function findFocus() {
-    const T = state.turn;
+    const T = thisTurn();
     if (T.length < 30 || turnCoverage() < 270) { showToast('I need most of a turn before I can focus.'); return null; }
     const same = echoesThatNeverMove(T), say = evenSay(T);
     let best = 0, bestA = state.arm;
@@ -1819,6 +1832,7 @@
     for (let a = 0.2; a <= 0.87; a += 0.05) tryArm(a); // nobody's arm is shorter than 8 inches, and near nought everything looks sharp
     for (const mid = bestA, o = [-0.03, -0.015, 0.015, 0.03]; o.length;) tryArm(mid + o.pop());
     state.arm = Math.round(bestA * 100) / 100;
+    state.arms[state.ring] = state.arm;
     document.getElementById('rngArm').value = String(state.arm);
     showArm(); renderImageCanvas();
     return state.arm;
@@ -1829,7 +1843,7 @@
     return same;
   }
   function computeSweep() {
-    const T = state.turn, n = T.length;
+    const T = thisTurn(), n = T.length;
     sweepImg.fill(0);
     if (!n) return 0;
     // Whatever stays at the same distance all the way round isn't the room. It's you.
@@ -1897,8 +1911,95 @@
     el.hudBaseline.textContent = document.getElementById('roomStatus').textContent =
       state.source === 'live' && state.heading === null
         ? "This device isn't telling me which way it's facing, so there's nothing to turn. This part needs a phone or tablet."
-        : cov >= 350 ? `All the way round. ${state.turn.length} pings.` : `Turned ${cov}° of 360°, ${state.turn.length} pings.`;
+        : cov >= 350 ? `All the way round. ${thisTurn().length} pings.` : `${state.ring ? 'Second turn: ' : ''}${cov}° of 360°, ${thisTurn().length} pings.`;
   }
+  // =========================================================================
+  // 8c. 3D ROOM (Kehai Interim, Dec 26 2026)
+  // Something level with the phone swings nearer and further by a whole arm as you turn.
+  // Something high up or low down swings less. So one circle already knows how far off-level
+  // a thing is, just not whether that's up or down. A second circle, held higher, settles it.
+  // A spot only counts if BOTH circles say yes.
+  // =========================================================================
+  const NX = 88, NZ = 44, ZLO = -1.5, ZHI = 1.8; // heights are measured from the first turn
+  let solid = [], solidFor = '';
+  function buildSolid() {
+    const R = state.maxRange, k = RANGE_BINS / R, vols = [];
+    for (let ring = 0; ring < 2; ring++) {
+      const T = state.turn.filter(p => p.ring === ring);
+      if (T.length < 30) continue;
+      const same = state.cutMe ? echoesThatNeverMove(T) : new Float32Array(RANGE_BINS), say = evenSay(T), n = T.length;
+      let total = 0; for (const s of say) total += s;
+      // voxels are chunkier than echoes, so thicken each echo to match
+      const B = T.map(p => { const o = new Float32Array(RANGE_BINS + 2); for (let b = 0; b < RANGE_BINS; b++) { let m = 0; for (let j = Math.max(0, b - 2); j <= Math.min(RANGE_BINS - 1, b + 2); j++) m = Math.max(m, p.bins[j] - same[j]); o[b] = m; } return o; });
+      const a = state.arms[ring], px = T.map(p => Math.sin(p.heading) * a), py = T.map(p => Math.cos(p.heading) * a);
+      const V = new Float32Array(NX * NX * NZ);
+      for (let zi = 0; zi < NZ; zi++) {
+        const z = ZLO + (zi + 0.5) / NZ * (ZHI - ZLO) - (ring ? state.rise : 0), zz = z * z;
+        for (let j = 0; j < NX; j++) for (let i = 0; i < NX; i++) {
+          const x = ((i + 0.5) / NX * 2 - 1) * R, y = (1 - (j + 0.5) / NX * 2) * R, hh = x * x + y * y;
+          if (hh > R * R || hh < 0.64) continue;
+          let s = 0;
+          for (let q = 0; q < n; q++) {
+            const dx = x - px[q], dy = y - py[q], b = Math.sqrt(dx * dx + dy * dy + zz) * k | 0;
+            if (b < RANGE_BINS) s += B[q][b] * say[q];
+          }
+          V[(zi * NX + j) * NX + i] = s / total;
+        }
+      }
+      vols.push(V);
+    }
+    solid = [];
+    if (!vols.length) return;
+    const V = vols[0];
+    if (vols[1]) for (let i = 0; i < V.length; i++) V[i] = Math.sqrt(V[i] * vols[1][i]);
+    let top = Float32Array.from(V).sort(); const hi = top[top.length - 40], lo = top[Math.floor(top.length * 0.985)];
+    for (let i = 0; i < V.length; i++) {
+      const v = (V[i] - lo) / (hi - lo || 1);
+      if (v <= 0.05) continue;
+      const ix = i % NX, jy = Math.floor(i / NX) % NX, kz = Math.floor(i / (NX * NX));
+      solid.push([((ix + 0.5) / NX * 2 - 1) * R, (1 - (jy + 0.5) / NX * 2) * R, ZLO + (kz + 0.5) / NZ * (ZHI - ZLO), Math.min(1, v)]);
+    }
+  }
+  const orbit = { yaw: 0.5, pitch: 0.5, drag: null };
+  function renderSolid(ctx, w, h, dpr) {
+    const sig = [state.turn.length, state.arms, state.rise, state.cutMe, state.maxRange].join();
+    if (sig !== solidFor && (!state.running || state.turn.length % 24 === 0 || !solidFor)) { buildSolid(); solidFor = sig; }
+    const cy = Math.cos(orbit.yaw), sy = Math.sin(orbit.yaw), cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch), D = state.maxRange * 2.6, f = Math.min(w, h * 1.25) * 1.12;
+    const P = (x, y, z) => { const X = x * cy - y * sy, Y = x * sy + y * cy, dep = D + Y * cp - z * sp; return [w / 2 + X * f / dep, h / 2 - (z * cp + Y * sp) * f / dep, dep]; };
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(148,163,184,0.25)'; ctx.fillStyle = 'rgba(203,213,225,0.7)'; ctx.font = `${10.5 * dpr}px monospace`;
+    if (state.showGrid) for (let m = 1; m <= state.maxRange; m++) {
+      ctx.beginPath(); for (let a = 0; a <= 64; a++) { const q = P(Math.sin(a / 64 * 2 * Math.PI) * m, Math.cos(a / 64 * 2 * Math.PI) * m, 0); a ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); } ctx.stroke();
+      const q = P(0, m, 0); ctx.fillText(m + ' m', q[0], q[1]);
+    }
+    const S = solid.map(p => { const q = P(p[0], p[1], p[2]); q.push(p[2], p[3]); return q; }).sort((a, b) => b[2] - a[2]);
+    for (const q of S) {
+      const u = Math.max(0, Math.min(1, (q[3] + 0.9) / 2.2)); // low is green, high is pink
+      ctx.globalAlpha = 0.15 + 0.85 * q[4];
+      ctx.fillStyle = `rgb(${70 + 185 * u | 0},${225 - 105 * u | 0},${135 + 45 * u | 0})`;
+      ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(1, (0.018 + 0.03 * q[4]) * f / q[2]), 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#ff70aa'; ctx.lineWidth = 2 * dpr;
+    const a = P(0, 0, -0.9), b = P(0, 0, 0.4), c = P(0, state.arms[0], 0), o = P(0, 0, 0);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(o[0], o[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    const two = state.turn.some(p => p.ring);
+    el.hudBaseline.textContent = !solid.length ? 'Do a Room Sweep first.' : two ? 'Two turns. Drag to look round.' : 'One turn: every height is a guess, mirrored up and down. Do a second, higher turn.';
+  }
+  el.imgCanvas.addEventListener('pointerdown', (e) => { if (state.viewMode !== 'solid') return; orbit.drag = [e.clientX, e.clientY, orbit.yaw, orbit.pitch]; el.imgCanvas.setPointerCapture(e.pointerId); });
+  el.imgCanvas.addEventListener('pointermove', (e) => { const d = orbit.drag; if (!d) return; orbit.yaw = d[2] - (e.clientX - d[0]) * 0.01; orbit.pitch = Math.max(-0.2, Math.min(1.57, d[3] + (e.clientY - d[1]) * 0.01)); renderImageCanvas(); });
+  for (const n of ['pointerup', 'pointercancel']) el.imgCanvas.addEventListener(n, () => { orbit.drag = null; });
+  function showRise() { document.getElementById('lblRise').textContent = `${Math.round(state.rise / 0.0254)} in (${Math.round(state.rise * 100)} cm)`; }
+  document.getElementById('rngRise').addEventListener('input', (e) => { state.rise = parseFloat(e.target.value); showRise(); });
+  document.getElementById('rngRise').addEventListener('change', () => { if (state.viewMode === 'solid') renderImageCanvas(); });
+  document.getElementById('btnSecond').addEventListener('click', () => {
+    if (!state.turn.some(p => p.ring === 0)) { showToast('Do the first turn first.'); return; }
+    state.ring = 1; state.turn = state.turn.filter(p => p.ring === 0); state.focused = false; // same starting direction as the first turn
+    setViewMode('room');
+    if (!state.running) { state.running = true; restartLoop(); }
+    showToast('Phone up to eye level, arm out, and round you go again.');
+    document.querySelector('.canvas-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  showRise();
+
   // The phone's heading, however it's tilted: the way its back and its top edge point, flattened onto the floor.
   function onTurn(e) {
     if (e.alpha === null || e.beta === null || e.gamma === null) return;
@@ -1920,7 +2021,7 @@
     window.addEventListener('deviceorientation', onTurn);
   }
   function newTurn() {
-    state.turn = []; state.heading0 = null; state.focused = false;
+    state.turn = []; state.heading0 = null; state.focused = false; state.ring = 0;
     if (state.source === 'sim') state.sweepAngle = -(5 * Math.PI) / 180;
     if (!state.running) { state.running = true; restartLoop(); }
     renderImageCanvas();
@@ -1932,14 +2033,14 @@
   document.getElementById('btnPhoto').addEventListener('click', async () => {
     try { if (navigator.wakeLock && !awake) { awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => { awake = null; }); } } catch (err) { /* the screen may just go to sleep */ }
     setViewMode('room');
-    if (state.source !== 'live') el.btnSourceLive.click(); else newTurn();
+    if (state.source !== 'live') { state.ring = 0; state.focused = false; el.btnSourceLive.click(); } else newTurn();
     document.querySelector('.canvas-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
   document.getElementById('btnFocus').addEventListener('click', findFocus);
   document.getElementById('btnSaveTurn').addEventListener('click', () => {
     if (!state.turn.length) { showToast('Nothing to save yet. Do a turn first.'); return; }
-    const data = { kekhi: 'turn', version: 1, source: state.source, maxRange: state.maxRange, rangeBins: RANGE_BINS, arm: state.arm, chirp: state.chirpKey, sampleRate: state.sampleRate, agent: navigator.userAgent,
-      pings: state.turn.map(p => ({ t: p.t - state.turn[0].t, heading: +p.heading.toFixed(4), bins: Array.from(p.bins, v => +v.toFixed(4)) })) };
+    const data = { kekhi: 'turn', version: 2, source: state.source, maxRange: state.maxRange, rangeBins: RANGE_BINS, arm: state.arm, arms: state.arms, rise: state.rise, chirp: state.chirpKey, sampleRate: state.sampleRate, agent: navigator.userAgent,
+      pings: state.turn.map(p => ({ t: p.t - state.turn[0].t, ring: p.ring, heading: +p.heading.toFixed(4), bins: Array.from(p.bins, v => +v.toFixed(4)) })) };
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
     a.download = 'kekhi-turn.json';
@@ -1948,7 +2049,7 @@
     showToast(`Saved ${state.turn.length} pings.`);
   });
   document.getElementById('btnNewTurn').addEventListener('click', () => { startTurnSensor(); newTurn(); });
-  document.getElementById('rngArm').addEventListener('input', (e) => { state.arm = parseFloat(e.target.value); showArm(); if (state.viewMode === 'room') renderImageCanvas(); });
+  document.getElementById('rngArm').addEventListener('input', (e) => { state.arm = parseFloat(e.target.value); state.arms[state.ring] = state.arm; showArm(); if (state.viewMode === 'room') renderImageCanvas(); });
   document.getElementById('chkMe').addEventListener('change', (e) => { state.cutMe = e.target.checked; renderImageCanvas(); });
   showArm();
 
@@ -2134,7 +2235,7 @@
   // =========================================================================
   function updateHud() {
     const preset = CHIRP_PRESETS[state.chirpKey];
-    const modeLabel = state.viewMode === 'bscan' ? 'B-SCAN' : state.viewMode === 'polar' ? 'POLAR' : state.viewMode === 'room' ? 'ROOM SWEEP' : '3D RELIEF';
+    const modeLabel = state.viewMode === 'bscan' ? 'B-SCAN' : state.viewMode === 'polar' ? 'POLAR' : state.viewMode === 'room' ? 'ROOM SWEEP' : state.viewMode === 'solid' ? '3D ROOM' : '3D RELIEF';
     const srcLabel = state.source === 'sim' ? 'SIMULATOR' : 'LIVE MIC';
     el.hudMode.textContent = `${srcLabel} · ${modeLabel}`;
     el.hudChirp.textContent = `CHIRP ${preset.label}`;
@@ -2280,10 +2381,12 @@
     const changed = state.viewMode !== mode;
     state.viewMode = mode;
     document.getElementById('modeRoom').classList.toggle('active', mode === 'room');
-    document.getElementById('roomCard').classList.toggle('hidden', mode !== 'room');
-    if (changed && mode === 'room') { startTurnSensor(); newTurn(); }
-    document.querySelector('.overlay-hint').classList.toggle('hidden', mode === 'room');
-    if (changed && mode !== 'room' && state.source === 'sim') state.sweepAngle = 0;
+    document.getElementById('roomCard').classList.toggle('hidden', mode !== 'room' && mode !== 'solid');
+    document.getElementById('modeSolid').classList.toggle('active', mode === 'solid');
+    el.imgCanvas.style.touchAction = mode === 'solid' ? 'none' : '';
+    if (changed && mode === 'room') { startTurnSensor(); if (!state.turn.length) newTurn(); }
+    document.querySelector('.overlay-hint').classList.toggle('hidden', mode === 'room' || mode === 'solid');
+    if (changed && mode !== 'room' && mode !== 'solid' && state.source === 'sim') state.sweepAngle = 0;
     el.modeBscan.classList.toggle('active', mode === 'bscan');
     el.modePolar.classList.toggle('active', mode === 'polar');
     el.modeSurface.classList.toggle('active', mode === 'surface');
@@ -2294,6 +2397,7 @@
   el.modePolar.addEventListener('click', () => setViewMode('polar'));
   el.modeSurface.addEventListener('click', () => setViewMode('surface'));
   document.getElementById('modeRoom').addEventListener('click', () => setViewMode('room'));
+  document.getElementById('modeSolid').addEventListener('click', () => setViewMode('solid'));
 
   el.selPalette.addEventListener('change', (e) => {
     state.palette = e.target.value;
