@@ -9,6 +9,7 @@
 <meta property="og:title" content="Kevin Was Here"><meta property="og:description" content="It puts Kevin in your pictures. That's all it does.">
 <meta property="og:image" content="https://consciousnodesoftworks.neocities.org/cupboard/kevin-was-here/cover.jpg"><meta name="twitter:card" content="summary_large_image">
 <!-- Idea: Kham. Kevin's body, and everything else: Kehai Interim. December 26, 2026.
+     December 27: things to hold, dots to bend him by, and a much better rubber. Kham asked.
      One file, no libraries. Kevin is a ray-marched distance field. Font: Patrick Hand by Patrick Wagesreiter (SIL OFL). -->
 <style>
 @font-face{font-family:"Patrick Hand";src:url(../patrick-hand.woff2) format("woff2");font-display:swap}
@@ -29,17 +30,22 @@ a{color:#7df0b1;text-underline-offset:4px}
 #pic{display:block;touch-action:none;cursor:grab}
 #say{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#06180fd9;border-radius:12px;padding:6px 14px;pointer-events:none;opacity:0;transition:opacity .25s;max-width:92%;text-align:center}#say.on{opacity:1}
 #bar{padding:8px 0 max(10px,env(safe-area-inset-bottom))}
-#poses{display:flex;gap:6px;overflow-x:auto;padding:3px 12px 6px;scrollbar-width:none}#poses::-webkit-scrollbar{display:none}
-#poses button{flex:0 0 auto;width:74px;padding:0 0 4px;font-size:.95rem;line-height:1.1;background:#114a33;border-radius:12px}#poses canvas{display:block;width:62px;height:62px;margin:3px auto 0}
-#poses button[aria-pressed=true]{background:#ff5898;color:#2a0615}
-#sl{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;padding:2px 16px 8px;max-width:640px;margin:auto}
-#sl label{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;font-size:1rem}
+#tabs{display:flex;gap:4px;justify-content:center;padding:0 8px 6px}#tabs button{padding:8px 12px;font-size:1.05rem;background:none;color:#bfe0cd;border-radius:10px;white-space:nowrap}#tabs button[aria-pressed=true]{background:#17593e;color:#fff}
+#panel{min-height:158px;padding-bottom:8px;display:grid;align-content:center;grid-template-columns:minmax(0,1fr)}#near{position:absolute;right:10px;bottom:10px;padding:8px 14px;background:#06180fd9;font-size:1.05rem}
+.st{width:38px;height:38px;padding:0;font-size:1.4rem;line-height:1;touch-action:manipulation}[aria-pressed=true]:not(#tabs *):not(.strip *){background:#7df0b1;color:#06180f}
+.bz{display:flex;gap:10px;align-items:center;justify-content:center;padding:8px 12px 0;max-width:640px;margin:auto}.bz label{flex:1;display:grid;grid-template-columns:auto auto 1fr auto;gap:7px;align-items:center}.bz button:last-child{white-space:nowrap;padding:9px 12px;font-size:1rem}
+#words{font:inherit;min-width:0;flex:1;max-width:320px;border:0;border-radius:12px;padding:8px 14px;background:#faf5e8;color:#14231d}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:3px 12px 6px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+.strip button{flex:0 0 auto;width:74px;padding:0 0 4px;font-size:.95rem;line-height:1.1;background:#114a33;border-radius:12px}.strip canvas{display:block;width:62px;height:62px;margin:3px auto 0}
+.strip button[aria-pressed=true]{background:#ff5898;color:#2a0615}
+#sl{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;padding:2px 12px 8px;max-width:760px;margin:auto}
+#sl label{display:grid;grid-template-columns:38px 1fr 38px;gap:0 7px;align-items:center;font-size:1rem;line-height:1.1}#sl label>span{grid-column:1/-1;text-align:center}
 input[type=range]{width:100%;min-width:0;accent-color:#ff5898;height:30px;margin:0}
 .acts{display:flex;gap:8px;justify-content:center;padding:0 12px;flex-wrap:nowrap}.acts>*{padding:11px 13px;white-space:nowrap}
 .on2{background:#7df0b1!important;color:#06180f!important}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
-@media (min-width:900px){#app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 330px}#bar{overflow:auto;padding:20px 0}#poses{flex-wrap:wrap;justify-content:center}#sl{grid-template-columns:1fr}.acts{flex-wrap:wrap}}
-@media (max-width:440px){.acts{gap:6px;padding:0 8px}.acts>*{padding:11px 10px;font-size:1.05rem}}
+@media (min-width:900px){#app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 330px}#bar{overflow:auto;padding:20px 0}.strip{flex-wrap:wrap;justify-content:center}#tabs{flex-wrap:wrap}.bz{flex-wrap:wrap}#sl{grid-template-columns:1fr}.acts{flex-wrap:wrap}}
+@media (max-width:440px){#tabs button{padding:8px 9px;font-size:1rem}.acts{gap:6px;padding:0 8px}.acts>*{padding:11px 10px;font-size:1.05rem}}
 </style>
 </head>
 <body>
@@ -55,20 +61,29 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
   <p class="small"><a href="../">← the cupboard</a></p>
 </main>
 <div id="app" hidden>
-  <div id="stage"><canvas id="pic" aria-label="Your picture, with Kevin in it. Drag to move him."></canvas><div id="say" role="status"></div></div>
+  <div id="stage"><canvas id="pic" aria-label="Your picture, with Kevin in it. Drag to move him."></canvas><div id="say" role="status"></div><button id="near" hidden>Look closer</button></div>
   <div id="bar">
-    <div id="poses" role="group" aria-label="Poses"></div>
-    <div id="sl">
-      <label>Turn him<input type="range" id="yaw" min="-180" max="180" value="-18"></label>
-      <label>His head<input type="range" id="head" min="-170" max="170" value="55"></label>
-      <label>Size<input type="range" id="size" min="0" max="100" value="50"></label>
-      <label>From above<input type="range" id="pitch" min="-35" max="75" value="10"></label>
+    <div id="tabs" role="group" aria-label="What to change"><button data-t="pose">Pose</button><button data-t="turn">Turn &amp; size</button><button data-t="things">Things</button><button data-t="hide">Hide bits</button></div>
+    <div id="panel">
+    <div id="poses" class="strip" role="group" aria-label="Poses"></div>
+    <div id="sl" hidden>
+      <label>Turn him<input type="range" id="yaw" min="-180" max="180" value="-18" data-s="3"></label>
+      <label>His head<input type="range" id="head" min="-170" max="170" value="55" data-s="3"></label>
+      <label>Size<input type="range" id="size" min="0" max="100" step=".1" value="50" data-s=".7"></label>
+      <label>From above<input type="range" id="pitch" min="-35" max="75" value="10" data-s="2"></label>
+    </div>
+    <div id="th" hidden><div id="things" class="strip" role="group" aria-label="Things to hold"></div>
+      <div class="acts" style="padding-top:4px"><button id="other">Other wing</button><input id="words" maxlength="60" aria-label="What the sign says" value="MAYBE" autocomplete="off" hidden></div></div>
+    <div id="hide" hidden>
+      <div class="acts"><button id="out" aria-pressed="true">Rub out</button><button id="back" aria-pressed="false">Put back</button><button id="undo">Undo</button><button id="clear">Start over</button></div>
+      <div class="bz"><label>Brush<input type="range" id="bs" min="3" max="60" value="16" data-s="1"></label><button id="off" aria-pressed="true">Above my finger</button></div>
+    </div>
     </div>
     <div class="acts" id="aLive">
       <button id="flip">Flip</button><button class="big" id="snap">Take it</button><button id="hat1">Crown</button><button id="shut1">Close</button>
     </div>
     <div class="acts" id="aStill" hidden>
-      <button id="again">Again</button><button id="rub">Hide bits</button><button id="hat2">Crown</button><button id="send" hidden>Send</button><button class="big" id="save">Save</button>
+      <button id="again">Again</button><button id="hat2">Crown</button><button id="send" hidden>Send</button><button class="big" id="save">Save</button>
     </div>
   </div>
 </div>
@@ -77,7 +92,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 const $=i=>document.getElementById(i);
 // ---------------------------------------------------------------- Kevin
 const FS=`precision highp float;
-uniform vec2 R;uniform float yaw,pitch,hYaw,hTilt,roll,lift,clipIt,edge,shade,hat;uniform vec3 eL,tL,eR,tR,kL,aL,kR,aR,sun,sunC,amb;
+uniform vec2 R;uniform float yaw,pitch,hYaw,hTilt,roll,lift,clipIt,edge,shade,hat;uniform vec3 eL,tL,eR,tR,kL,aL,kR,aR,sun,sunC,amb,hand;uniform float thing,side,blen;uniform sampler2D sgn;
 const float U=6.6,HS=1.2;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
@@ -89,6 +104,20 @@ vec2 mn(vec2 a,vec2 b){return a.x<b.x?a:b;}
 float wing(vec3 q,vec3 s,vec3 e,vec3 t){return smin(cone(q,s,e,.25,.21),cone(q,e,t,.21,.13),.12);}
 float leg(vec3 q,vec3 h,vec3 k,vec3 a){return smin(cone(q,h,k,.4,.19),cone(q,k,a,.17,.105),.16);}
 float knob(vec3 q,vec3 k,vec3 a){vec3 d=normalize(a-k),s=normalize(cross(d,vec3(0,.3,1))+vec3(1e-4));vec3 c=a+d*.08;return smin(length(q-c-s*.1)-.125,length(q-c+s*.1)-.125,.05);}
+// Things. h is measured from the end of his wing, the right way up whatever he's doing.
+float box(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
+float cyl(vec3 p,float r,float h){vec2 d=vec2(length(p.xz)-r,abs(p.y)-h);return length(max(d,0.))+min(max(d.x,d.y),0.);}
+vec3 mugc(vec3 h){return h-vec3(-.52*side,.06,.05);}
+float thg(vec3 h){
+  if(thing<1.5){float s=min(min(length(h-vec3(-.17,.5,.03)),length(h-vec3(.17,.5,.03))),length(h-vec3(0,.8,0)))-.25;return min(cone(h,vec3(0,-.3,0),vec3(0,.3,0),.03,.22),s);}
+  if(thing<2.5){vec3 q=h-vec3(0,.36,.1);float b=smin(ell(q,vec3(.5,.44,.5)),cone(q,vec3(0,.3,0),vec3(0,.6,0),.12,.05),.22);b=max(b,q.z);
+    return min(b,min(cone(q,vec3(0,.5,-.07),vec3(.16,.98,-.07),.05,.015),cone(q,vec3(0,.5,-.07),vec3(-.12,.88,-.07),.05,.015)));}
+  if(thing<3.5){vec3 q=mugc(h);float o=cyl(q,.33,.35)-.02;o=max(o,-max(length(q.xz)-.28,.2-q.y));vec3 a=q-vec3(.38*side,0,0);return min(o,max(length(vec2(length(a.xy)-.2,a.z))-.055,.3-length(q.xz)));}
+  if(thing<4.5){vec3 q=h;q.x-=.05*sin(h.y*3.)*smoothstep(0.,.3,h.y)*smoothstep(blen,blen-.3,h.y);
+    return min(cone(q,vec3(0),vec3(0,blen,0),.018,.018)*.9,min(ell(h-vec3(0,blen+.72,0),vec3(.6,.7,.6)),cone(h,vec3(0,blen-.04,0),vec3(0,blen+.08,0),.075,.02)));}
+  if(thing<5.5)return min(cone(h,vec3(0,-.5,.03),vec3(0,.72,.03),.035,.055),min(cone(h,vec3(0,.7,.03),vec3(0,.88,.03),.075,.085),cone(h,vec3(0,.92,.03),vec3(0,1.24,.03),.12,.02)));
+  if(thing<6.5){vec3 q=h+vec3(0,.6,0);return min(cone(h,vec3(0),vec3(0,-.24,0),.016,.016),min(ell(q,vec3(.4,.37,.4)+.012*sin(q.y*46.))*.9,min(cyl(q-vec3(0,.33,0),.17,.035),cyl(q+vec3(0,.33,0),.17,.035))));}
+  return min(cone(h,vec3(0,-.4,0),vec3(0,.75,0),.045,.045),box(h-vec3(0,1.02,.05),vec3(.84,.42,.045),.03));}
 bool rough=true; // only while looking for him: skip his head when it's nowhere near. Shadows need the truth.
 // x: distance. y: 1 skin, 2 fish, 3 bone, 4 eye, 5 mouth, 6 crown
 vec2 map(vec3 p){
@@ -116,9 +145,24 @@ vec2 map(vec3 p){
       float rad=length(c.xz*vec2(1.,1.12));float d=max(abs(rad-(.47+c.y*.16))-.018,max(-c.y-.12,(c.y-.16-.3*z)*.55));r=mn(r,vec2(d*.75,6.));}
     r.x*=HS;
   }else r=vec2((length(h-vec3(.1,.6,0))-1.7)*HS,2.);
-  return mn(rb,r);}
+  r=mn(rb,r);
+  if(thing>.5){vec3 w=p-hand;float up=thing>3.5&&thing<4.5?blen*.5+.6:.4,R0=thing>3.5&&thing<4.5?blen*.5+.95:1.3,far=length(w-vec3(0,up,0))-R0;
+    float d=rough&&far>.2?far:thg(w);if(clipIt>.5)d=max(d,-p.y);r=mn(r,vec2(d,7.));}
+  return r;}
 vec3 nor(vec3 p){vec2 e=vec2(.0025,-.0025);return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
 float soft(vec3 o,vec3 d){float r=1.,t=.06;for(int i=0;i<34;i++){float h=map(o+d*t).x;r=min(r,5.*h/t);t+=clamp(h*.8,.03,.22);if(r<.01||t>5.)break;}return clamp(r,0.,1.);}
+float glow=0.,shine=.25,sharp=24.;
+vec3 thc(vec3 h,vec3 n){
+  if(thing<1.5){if(h.y<.33&&length(h.xz)<.26){vec2 g=vec2(atan(h.x,h.z)*2.6+h.y*7.,atan(h.x,h.z)*2.6-h.y*7.);float l=smoothstep(.16,.04,min(abs(fract(g.x)-.5),abs(fract(g.y)-.5)));return mix(vec3(.93,.70,.38),vec3(.70,.45,.2),l);}
+    return h.y>.68?vec3(.70,.95,.80):h.x<0.?vec3(1.,.66,.78):vec3(1.,.95,.80);}
+  if(thing<2.5){vec3 q=h-vec3(0,.36,.1);if(q.y>.56)return vec3(.25,.68,.32);
+    if(q.z>-.012){float a=length(q.xy/vec2(.5,.44+.1*smoothstep(.1,.5,q.y)));float l=smoothstep(.2,.08,abs(fract(a*4.4)-.5));return mix(vec3(.98,.96,.92),vec3(.70,.40,.72),l*.8*step(a,.99));}
+    return mix(vec3(.86,.58,.24),vec3(.70,.42,.15),smoothstep(.3,.0,abs(fract(atan(q.x,q.z)*3.)-.5)));}
+  if(thing<3.5){vec3 q=mugc(h);if(q.y<.24&&q.y>.1&&length(q.xz)<.285)return vec3(.55,.30,.14);shine=.9;sharp=60.;return vec3(.10,.62,.42);}
+  if(thing<4.5){if(h.y<blen-.06)return vec3(.9);shine=1.1;sharp=50.;return vec3(1.,.27,.52);}
+  if(thing<5.5){if(h.y>.9)return vec3(1.,.30,.55);if(h.y>.68){shine=1.;return vec3(.80,.82,.82);}return vec3(.90,.66,.32);}
+  if(thing<6.5){float y=h.y+.6;if(y>.28||y<-.28)return vec3(.35,.2,.13);glow=1.;return vec3(1.,.72,.34)*(.82+.18*sin(y*46.));}
+  vec2 uv=(h.xy-vec2(0,1.02))/vec2(1.68,.84)+.5;if(n.z>.7&&h.z>.05&&uv.y>0.&&h.y>.6)return texture2D(sgn,uv).rgb;return vec3(.80,.58,.34);}
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 vec4 one(vec2 px){
   rough=true;
@@ -153,6 +197,7 @@ vec4 one(vec2 px){
     vec3 o=normalize(vec3(.12,.05,sign(hd.z)));o=normalize(mix(o,cam,.42*smoothstep(-.1,.5,dot(o,cam)))); // he's looking at you
     float a=acos(clamp(dot(e,o),-1.,1.));col=mix(vec3(.02),vec3(1.,.90,.52),smoothstep(.45,.5,a));col=mix(col,vec3(.98,.96,.9),smoothstep(.66,.71,a));col=mix(col,vec3(.02,.1,.07),smoothstep(1.75,1.85,a));gl=1.6;sh=120.;
   }else if(h.y<5.5){col=vec3(.42,.06,.14);
+  }else if(h.y>6.5){col=thc(p-hand,n);gl=shine;sh=sharp;
   }else{col=hat>1.5?vec3(.05,.55,.33):vec3(1.,.20,.45);gl=.05;}
   col=pow(col,vec3(1.9));
   float dif=max(dot(n,L),0.),sd=dif>0.?soft(p+n*.02,L):0.,up=.5+.5*n.y;
@@ -162,16 +207,24 @@ vec4 one(vec2 px){
   c+=col*vec3(.7,.25,.2)*sunC*wrap*.35;
   c+=sunC*gl*pow(max(dot(n,normalize(L+V)),0.),sh)*sd*.6;
   c+=amb*.25*pow(1.-max(dot(n,V),0.),3.)*ao;
+  c+=col*glow*(.55+.35*dot(n,V));
   c=1.-exp(-c*1.6);return vec4(pow(c,vec3(1./2.2)),1.);}
 uniform float AA;
 void main(){vec4 s=vec4(0);float n=0.;for(int i=0;i<3;i++)for(int j=0;j<3;j++){if(float(i)>=AA||float(j)>=AA)continue;vec4 c=one(gl_FragCoord.xy+(vec2(float(i),float(j))+.5)/AA-.5);s+=vec4(c.rgb*c.a,c.a);n+=1.;}gl_FragColor=s/n;}`;
-const U=6.6,glc=document.createElement('canvas'),gl=glc.getContext('webgl',{premultipliedAlpha:true,alpha:true,preserveDrawingBuffer:true,antialias:false});
+const U=6.6,glc=document.createElement('canvas'),card=document.createElement('canvas'),gl=glc.getContext('webgl',{premultipliedAlpha:true,alpha:true,preserveDrawingBuffer:true,antialias:false});
 let loc={},broken='';
 if(gl){const mk=(t,s)=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))broken=gl.getShaderInfoLog(h)||'shader';return h};
- const P=gl.createProgram();gl.attachShader(P,mk(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));gl.attachShader(P,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);gl.useProgram(P);
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(P,0,'a');gl.vertexAttribPointer(gl.getAttribLocation(P,'a'),2,gl.FLOAT,false,0,0);
+ const P=gl.createProgram();gl.bindAttribLocation(P,0,'a');gl.attachShader(P,mk(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));gl.attachShader(P,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);gl.useProgram(P);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  loc=new Proxy({},{get:(o,k)=>o[k]!==undefined?o[k]:(o[k]=gl.getUniformLocation(P,k))});
 }else broken='no webgl';
+card.width=1024;card.height=512;
+function letter(s){ // the sign
+  const c=card.getContext('2d'),F=z=>`${z}px "Patrick Hand","Comic Neue",sans-serif`;c.fillStyle='#fff7ea';c.fillRect(0,0,1024,512);c.strokeStyle='#d83a7c';c.lineWidth=16;c.strokeRect(26,26,972,460);c.fillStyle='#14231d';c.textAlign='center';c.textBaseline='middle';
+  let L=[],z=300;for(;z>40;z-=10){c.font=F(z);L=[''];for(const w of s.trim().split(/\s+/)){const n=(L[L.length-1]+' '+w).trim();if(c.measureText(n).width>880&&L[L.length-1])L.push(w);else L[L.length-1]=n}if(L.length*z*.98<410&&L.every(l=>c.measureText(l).width<=880))break}
+  L.forEach((l,i)=>c.fillText(l,512,262+(i-(L.length-1)/2)*z*.98));
+  if(gl&&!broken){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);if(!letter.t){letter.t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,letter.t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,card);gl.generateMipmap(gl.TEXTURE_2D)}
+}
 // Poses. Everything's in his own coordinates: he's about four tall, and faces +z.
 const HIP=[[-1.0,1.62,.12],[-.84,1.16,.42],[1.0,1.62,.12],[.84,1.16,.42]],LEGS=[[-.42,.52,.04],[-.44,.14,.02],[.42,.52,.04],[.44,.14,.02]];
 const pose=(name,w,l,o={})=>({name,v:[...w,...l].flat(),roll:0,lift:0,hTilt:0,clipIt:0,edge:0,...o});
@@ -186,12 +239,17 @@ const POSES=[
  pose('Lounge',[[-1.0,1.85,.25],[-1.02,2.4,.4],[.95,1.55,.35],[.72,1.1,.6]],[[-.42,.4,.1],[-.44,-.05,.06],[.5,.42,.3],[.1,.05,.42]],{roll:1.32,lift:-.62,hTilt:-.95}),
  pose('Hop',[[-1.2,2.25,.1],[-1.5,2.75,.1],[1.2,2.25,.1],[1.5,2.75,.1]],[[-.62,.72,.5],[-.72,.36,.1],[.62,.72,.5],[.72,.36,.1]],{lift:.55,hTilt:.08}),
 ];
-const K={p:0,yaw:-18,head:55,pitch:10,hat:1,cur:JSON.parse(JSON.stringify(POSES[0])),light:{sun:[-.45,.75,.6],sunC:[1.15,1.1,1.05],amb:[.42,.45,.46]}};
+const THINGS=['Nothing','Ice cream','Half an onion','Mug','Balloon','Paintbrush','Lantern','Sign'];
+const HELD=[[1.02,1.7,.55],[1.32,2.0,.98]]; // how he holds something out
+const M3=o=>{const r=Math.PI/180,y=-o.yaw*r,p=o.pitch*r,cy=Math.cos(y),sy=Math.sin(y),cp=Math.cos(p),sp=Math.sin(p);return[cy,-sy*sp,sy*cp,0,cp,sp,-sy,-cy*sp,cy*cp]};
+const toWorld=(c,q)=>{const s=Math.sin(c.roll),k=Math.cos(c.roll),y=q[1]-1.4;return[k*q[0]-s*y,s*q[0]+k*y+1.4+c.lift,q[2]]};
+const K={thing:0,side:1,p:0,yaw:-18,head:55,pitch:10,hat:1,cur:JSON.parse(JSON.stringify(POSES[0])),light:{sun:[-.45,.75,.6],sunC:[1.15,1.1,1.05],amb:[.42,.45,.46]}};
 function draw(px,aa,o=K,shade=1){
   if(!gl||broken)return;const c=o.cur;if(glc.width!==px){glc.width=glc.height=px}gl.viewport(0,0,px,px);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   const f=(k,v)=>gl.uniform1f(loc[k],v),r=Math.PI/180;gl.uniform2f(loc.R,px,px);f('AA',aa);f('yaw',-o.yaw*r);f('pitch',o.pitch*r);f('hYaw',(90-o.head)*r);f('hat',o.hat);f('shade',shade);
   for(const k of['roll','lift','hTilt','clipIt','edge'])f(k,c[k]);
   ['eL','tL','eR','tR','kL','aL','kR','aR'].forEach((k,i)=>gl.uniform3f(loc[k],c.v[i*3],c.v[i*3+1],c.v[i*3+2]));
+  const hd=toWorld(c,c.v.slice(o.side>0?9:3,o.side>0?12:6));gl.uniform3fv(loc.hand,hd);f('thing',o.thing||0);f('side',o.side);f('blen',Math.max(.5,Math.min(1.7,3.85-hd[1])));
   const l=o.light;gl.uniform3fv(loc.sun,l.sun);gl.uniform3fv(loc.sunC,l.sunC);gl.uniform3fv(loc.amb,l.amb);gl.drawArrays(gl.TRIANGLES,0,3);
 }
 // where his feet land in the square he's drawn in, 0..1 from the top left
@@ -202,14 +260,21 @@ const S={mode:'',img:null,w:0,h:0,x:.5,y:.8,s:.11,r:0,rub:false,rubbed:false,fac
 let video=null,stale=true,want=0;
 const say=(t,ms=2600)=>{const e=$('say');e.textContent=t;e.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>e.classList.remove('on'),ms)};
 const unit=()=>S.s*Math.max(S.w,S.h);
-function fit(){const st=$('stage'),k=Math.min(st.clientWidth/S.w,st.clientHeight/S.h);pic.style.width=S.w*k+'px';pic.style.height=S.h*k+'px';S.k=k}
-function setSize(w,h){S.w=w;S.h=h;pic.width=layer.width=mask.width=w;pic.height=layer.height=mask.height=h;S.rubbed=false;fit()}
-function paint(X2,W,H){ // everything's drawn the same way on the screen and in the saved picture
+function fit(){const st=$('stage'),k=Math.min(st.clientWidth/S.w,st.clientHeight/S.h);pic.style.width=S.w*k+'px';pic.style.height=S.h*k+'px';S.k=k;view()}
+// Looking closer: the picture gets bigger on the screen, and nothing else changes.
+const V={z:1,x:0,y:0},css=()=>S.k*V.z;
+function view(){const st=$('stage'),mx=Math.max(0,(S.w*css()-st.clientWidth)/2)+st.clientWidth*.35*(V.z>1),my=Math.max(0,(S.h*css()-st.clientHeight)/2)+st.clientHeight*.35*(V.z>1);V.x=Math.max(-mx,Math.min(mx,V.x));V.y=Math.max(-my,Math.min(my,V.y));pic.style.transform=V.z>1?`translate(${V.x}px,${V.y}px) scale(${V.z})`:'';$('near').textContent=V.z>1?'Whole picture':'Look closer';S.dirty=true}
+$('near').onclick=()=>{if(V.z>1)V.z=1;else{const st=$('stage'),h=unit()*4.6*S.k;V.z=Math.max(1.6,Math.min(9,.72*Math.min(st.clientHeight,st.clientWidth*1.3)/h));V.x=-(S.x-.5)*S.w*css();V.y=-(S.y*S.h-unit()*2.1-S.h/2)*css()}view();stale=true};
+function setSize(w,h){S.w=w;S.h=h;pic.width=layer.width=mask.width=w;pic.height=layer.height=mask.height=h;S.rubbed=false;undo.length=0;V.z=1;fit()}
+const undo=[];
+function paint(X2,W,H,ghost){ // everything's drawn the same way on the screen and in the saved picture
   const q=W/S.w,z=unit()*U*q,[fx,fy]=foot();
   LX.setTransform(1,0,0,1,0,0);LX.globalCompositeOperation='source-over';LX.clearRect(0,0,W,H);
   LX.translate(S.x*W,S.y*H);LX.rotate(S.r);LX.drawImage(glc,-fx*z,-fy*z,z,z);LX.setTransform(1,0,0,1,0,0);
+  X2.drawImage(S.mode==='live'?video:S.img,0,0,W,H);
+  if(ghost&&S.rubbed){X2.globalAlpha=.28;X2.drawImage(layer,0,0);X2.globalAlpha=1} // while you're rubbing, you can still see where he was
   if(S.rubbed){LX.globalCompositeOperation='destination-out';LX.drawImage(mask,0,0,W,H);LX.globalCompositeOperation='source-over'}
-  X2.drawImage(S.mode==='live'?video:S.img,0,0,W,H);X2.drawImage(layer,0,0);
+  X2.drawImage(layer,0,0);
 }
 // He stands in whatever light the picture's got.
 const tiny=document.createElement('canvas');tiny.width=tiny.height=12;const TX=tiny.getContext('2d',{willReadFrequently:true});
@@ -226,7 +291,7 @@ function readLight(){
   if(diff>.03){K.light=T;stale=true}
 }
 let tween=null;
-function setPose(i,now){K.p=i;[...$('poses').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));const to=POSES[i];
+function setPose(i,now){K.p=i;[...$('poses').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));const to=JSON.parse(JSON.stringify(POSES[i]));if(K.thing&&[0,5,6].includes(i)){const j=K.side>0?6:0;HELD.flat().forEach((v,k)=>to.v[j+k]=k%3?v:(v+(K.thing===7?[.2,.5][k/3]:0))*K.side)}
   if(now||matchMedia('(prefers-reduced-motion:reduce)').matches){K.cur=JSON.parse(JSON.stringify(to));tween=null}else tween={a:K.cur,b:to,t:performance.now()};stale=true}
 function step(t){if(!tween)return;const u=Math.min(1,(t-tween.t)/320),e=u*u*(3-2*u),{a,b}=tween,c={};for(const k of['roll','lift','hTilt'])c[k]=a[k]+(b[k]-a[k])*e;c.clipIt=e>.5?b.clipIt:a.clipIt;c.edge=e>.5?b.edge:a.edge;c.v=a.v.map((v,i)=>v+(b.v[i]-v)*e);K.cur=c;stale=true;if(u>=1)tween=null}
 let lastLight=0;
@@ -236,10 +301,25 @@ function frame(t){
   if(S.mode==='live'&&(video.videoWidth!==S.vw||video.videoHeight!==S.vh)){S.vw=video.videoWidth;S.vh=video.videoHeight;const k=Math.min(1,1280/Math.max(S.vw,S.vh));setSize(Math.round(S.vw*k),Math.round(S.vh*k));readLight.first=true;lastLight=0}
   if(S.mode==='live'){follow();if(t-lastLight>500){lastLight=t;readLight()}}
   step(t);
-  if(S.mode==='live'||stale||S.dirty){if(stale){draw(tween||S.mode==='live'?480:Math.min(1100,Math.max(400,Math.round(unit()*U*Math.min(2,devicePixelRatio)*S.k))),tween?1:2);stale=false}S.dirty=false;paint(X,S.w,S.h);if(S.rub)showBrush()}
+  if(S.mode==='live'||stale||S.dirty){if(stale){draw(tween||S.mode==='live'?480:Math.min(1100,Math.max(400,Math.round(unit()*U*Math.min(2,devicePixelRatio)*css()))),tween?1:2);stale=false}S.dirty=false;paint(X,S.w,S.h,S.rub);if(S.rub)showBrush();else if(tab==='pose')dots()}
 }
-function showBrush(){if(!S.brush)return;X.strokeStyle='#fff';X.lineWidth=2/S.k;X.beginPath();X.arc(S.brush[0],S.brush[1],brush(),0,7);X.stroke()}
-const brush=()=>22/S.k;
+function showBrush(){if(!S.brush)return;for(const[c,w]of[['#06180f',4],[S.back?'#7df0b1':'#fff',2]]){X.strokeStyle=c;X.lineWidth=w/css();X.beginPath();X.arc(S.brush[0],S.brush[1],brush(),0,7);X.stroke()}}
+const brush=()=>+$('bs').value/css();
+// ---------------------------------------------------------------- bending him: grab a dot
+let tab='pose',held=-1;
+const JOINT=[3,9,15,21],ROOT=[[-.62,2.02,.02],[.62,2.02,.02],[-.4,.92,.02],[.4,.92,.02]];
+const snoot=c=>{const y=(90-K.head)*Math.PI/180,x=1.42*Math.cos(y),k=Math.cos(c.hTilt),s=Math.sin(c.hTilt);return[k*x-s*.6,2.28+s*x+k*.6,1.42*Math.sin(y)]};
+function spot(i){const c=K.cur,m=M3(K),q=i<4?c.v.slice(JOINT[i],JOINT[i]+3):snoot(c),w=toWorld(c,q);w[1]-=2.05;const cam=[0,1,2].map(k=>m[k]*w[0]+m[k+3]*w[1]+m[k+6]*w[2]),d=17/(17-cam[2]),[fx,fy]=foot(),z=unit()*U,x=(cam[0]*d/U+.5-fx)*z,y=(.5-cam[1]*d/U-fy)*z,s=Math.sin(S.r),k=Math.cos(S.r);return[S.x*S.w+k*x-s*y,S.y*S.h+s*x+k*y,1/d]}
+const near=p=>{let b=-1,d=30/css();for(let i=0;i<5;i++){if(i>1&&i<4&&K.cur.clipIt)continue;const s=spot(i),e=Math.hypot(s[0]-p[0],s[1]-p[1]);if(e<d){d=e;b=i}}return b};
+function dots(){for(let i=0;i<5;i++){if(i>1&&i<4&&K.cur.clipIt)continue;const s=spot(i);X.beginPath();X.arc(s[0],s[1],(i===held?11:8)/css(),0,7);X.fillStyle=i===held?'#ff5898':'#ff5898b0';X.fill();X.strokeStyle='#fff';X.lineWidth=2/css();X.stroke()}}
+function bend(i,g,dx,dy){ // dx,dy: how far your finger's gone, in picture pixels
+  const s=Math.sin(-S.r),k=Math.cos(-S.r),u=(k*dx-s*dy)/unit(),v=-(s*dx+k*dy)/unit(),c=K.cur;tween=null;S.bent=true;
+  if(i===4){K.head=Math.max(-170,Math.min(170,g.head+u*55));$('head').value=K.head;c.hTilt=Math.max(-.9,Math.min(.9,g.tilt+v*.5*(Math.cos((K.head-90)*Math.PI/180)<-.05?-1:1)));stale=true;return}
+  const m=M3(K),W=[0,1,2].map(a=>(m[a*3]*u+m[a*3+1]*v)*g.d),cs=Math.cos(c.roll),sn=Math.sin(c.roll),b=[cs*W[0]+sn*W[1],-sn*W[0]+cs*W[1],W[2]],o=ROOT[i],j=JOINT[i],A=i<2?.62:.5,B=i<2?.66:.46;
+  let q=[0,1,2].map(a=>g.t[a]+b[a]-o[a]),L=Math.hypot(...q)||1,l=Math.max(.3,Math.min((A+B)*.985,L));q=q.map(x=>x/L);
+  let e=[0,1,2].map(a=>g.e[a]-o[a]),h=e.reduce((n,x,a)=>n+x*q[a],0);e=e.map((x,a)=>x-h*q[a]);let n=Math.hypot(...e);if(n<.05){e=i<2?[i?.5:-.5,-.6,-.4]:[0,0,1];h=e.reduce((n,x,a)=>n+x*q[a],0);e=e.map((x,a)=>x-h*q[a]);n=Math.hypot(...e)||1}
+  const f=(A*A-B*B+l*l)/(2*l),r=Math.sqrt(Math.max(0,A*A-f*f));
+  for(let a=0;a<3;a++){c.v[j+a]=o[a]+q[a]*l;c.v[j-3+a]=o[a]+q[a]*f+e[a]/n*r}stale=true}
 // ---------------------------------------------------------------- he stays where you put him
 let ori=null;
 addEventListener('deviceorientation',e=>{if(e.alpha===null||e.beta===null)return;const r=Math.PI/180,a=e.alpha*r,b=e.beta*r,g=e.gamma*r,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cg=Math.cos(g),sg=Math.sin(g);
@@ -258,28 +338,55 @@ function follow(){
 // ---------------------------------------------------------------- hands
 const ptr=new Map();let g0=null;
 const at=e=>{const b=pic.getBoundingClientRect();return[(e.clientX-b.left)/b.width*S.w,(e.clientY-b.top)/b.height*S.h]};
+// two fingers while you're hiding bits: closer, further, and about
+const scr=new Map();let two=null;const raw=e=>[e.clientX,e.clientY];
+function squeeze(){const[a,b]=[...scr.values()];if(!b)return;const st=$('stage').getBoundingClientRect(),l=Math.hypot(b[0]-a[0],b[1]-a[1]),m=[(a[0]+b[0])/2-st.left-st.width/2,(a[1]+b[1])/2-st.top-st.height/2];
+  if(!two){two={l,m,z:V.z,x:V.x,y:V.y};return}const z=Math.max(1,Math.min(12,two.z*l/two.l)),k=z/two.z;V.z=z;V.x=m[0]-(two.m[0]-two.x)*k;V.y=m[1]-(two.m[1]-two.y)*k;view()}
+const tipAt=e=>{const p=at(e);if(S.up)p[1]-=46/css()+brush();return p};
+function keep(){const c=document.createElement('canvas');c.width=mask.width;c.height=mask.height;c.getContext('2d').drawImage(mask,0,0);undo.push(c);if(undo.length>8)undo.shift()}
+function putBack(){const c=undo.pop();if(!c)return;MX.globalCompositeOperation='source-over';MX.shadowBlur=0;MX.clearRect(0,0,S.w,S.h);MX.drawImage(c,0,0);S.dirty=true}
 const grab=()=>{const p=[...ptr.values()];g0={x:S.x,y:S.y,s:S.s,r:S.r,p:p.map(q=>q.slice())}};
-function rub(a,b){MX.lineCap='round';MX.lineWidth=brush()*2;MX.strokeStyle='#000';MX.shadowColor='#000';MX.shadowBlur=3/S.k;MX.beginPath();MX.moveTo(...a);MX.lineTo(b[0]+.01,b[1]);MX.stroke();S.rubbed=true;S.dirty=true}
-pic.addEventListener('pointerdown',e=>{e.preventDefault();pic.setPointerCapture(e.pointerId);ptr.set(e.pointerId,at(e));if(S.rub&&ptr.size===1){S.brush=at(e);rub(S.brush,S.brush)}else grab()});
+function rub(a,b){MX.globalCompositeOperation=S.back?'destination-out':'source-over';MX.lineCap='round';MX.lineWidth=brush()*2;MX.strokeStyle='#000';MX.shadowColor='#000';MX.shadowBlur=Math.min(3,+$('bs').value*.25)/css();MX.beginPath();MX.moveTo(...a);MX.lineTo(b[0]+.01,b[1]);MX.stroke();S.rubbed=true;S.dirty=true}
+pic.addEventListener('pointerdown',e=>{e.preventDefault();pic.setPointerCapture(e.pointerId);if(ptr.size>1)return;ptr.set(e.pointerId,at(e));
+  if(S.rub){if(ptr.size===1){S.up=e.pointerType!=='mouse'&&$('off').getAttribute('aria-pressed')==='true';keep();S.brush=tipAt(e);S.t0=performance.now();rub(S.brush,S.brush)}
+    else{if(S.brush&&performance.now()-S.t0<260)putBack();S.brush=null;const p=raw(e);two=null;scr.set(e.pointerId,p)}scr.set(e.pointerId,raw(e));return}
+  held=tab==='pose'&&ptr.size===1?near(at(e)):-1;grab();if(held>=0){const j=JOINT[held];Object.assign(g0,{head:K.head,tilt:K.cur.hTilt,d:spot(held)[2],t:j?K.cur.v.slice(j,j+3):0,e:j?K.cur.v.slice(j-3,j):0});S.dirty=true}});
 pic.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const was=ptr.get(e.pointerId),p=at(e);ptr.set(e.pointerId,p);
-  if(S.rub){if(ptr.size===1){S.brush=p;rub(was,p)}return}
+  if(S.rub){scr.set(e.pointerId,raw(e));if(ptr.size===1&&S.brush){const q=tipAt(e);rub(S.brush,q);S.brush=q}else if(ptr.size===2)squeeze();return}
   const P=[...ptr.values()];if(!g0||g0.p.length!==P.length){grab();return}
-  if(P.length===1){S.x=g0.x+(P[0][0]-g0.p[0][0])/S.w;S.y=g0.y+(P[0][1]-g0.p[0][1])/S.h}
+  if(P.length===1&&held>=0){bend(held,g0,P[0][0]-g0.p[0][0],P[0][1]-g0.p[0][1])}
+  else if(P.length===1){S.x=g0.x+(P[0][0]-g0.p[0][0])/S.w;S.y=g0.y+(P[0][1]-g0.p[0][1])/S.h}
   else{const[a,b]=g0.p,[c,d]=P,l0=Math.hypot(b[0]-a[0],b[1]-a[1]),l1=Math.hypot(d[0]-c[0],d[1]-c[1]),k=l1/(l0||1),w=Math.atan2(d[1]-c[1],d[0]-c[0])-Math.atan2(b[1]-a[1],b[0]-a[0]);
     S.s=Math.max(.012,Math.min(.6,g0.s*k));const kk=S.s/g0.s;S.r=g0.r+w;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=(c[0]+d[0])/2,ny=(c[1]+d[1])/2,dx=g0.x*S.w-mx,dy=g0.y*S.h-my;
     S.x=(nx+kk*(dx*Math.cos(w)-dy*Math.sin(w)))/S.w;S.y=(ny+kk*(dx*Math.sin(w)+dy*Math.cos(w)))/S.h;showSize();if(S.mode==='still')S.restale=true}
   S.dirty=true});
-const up=e=>{if(!ptr.delete(e.pointerId))return;S.brush=null;if(ptr.size)grab();else{g0=null;pin();if(S.mode==='still'&&!S.rub){readLight();stale=true}S.dirty=true}};
+const up=e=>{if(!ptr.delete(e.pointerId))return;scr.delete(e.pointerId);two=null;S.brush=null;held=-1;if(ptr.size)grab();else{g0=null;pin();if(S.mode==='still'&&!S.rub){readLight();stale=true}S.dirty=true}};
 pic.addEventListener('pointerup',up);pic.addEventListener('pointercancel',up);
 const toS=v=>.012*Math.pow(50,v/100),showSize=()=>{$('size').value=Math.log(S.s/.012)/Math.log(50)*100};
-$('stage').addEventListener('wheel',e=>{e.preventDefault();S.s=Math.max(.012,Math.min(.6,S.s*Math.exp(-e.deltaY*.0012)));showSize();pin();stale=true},{passive:false});
+$('stage').addEventListener('wheel',e=>{e.preventDefault();if(S.rub){const st=$('stage').getBoundingClientRect(),m=[e.clientX-st.left-st.width/2,e.clientY-st.top-st.height/2],z=Math.max(1,Math.min(12,V.z*Math.exp(-e.deltaY*.0015))),k=z/V.z;V.x=m[0]-(m[0]-V.x)*k;V.y=m[1]-(m[1]-V.y)*k;V.z=z;view();return}S.s=Math.max(.012,Math.min(.6,S.s*Math.exp(-e.deltaY*.0012)));showSize();pin();stale=true},{passive:false});
 $('size').oninput=e=>{S.s=toS(+e.target.value);pin();stale=true};
 for(const k of['yaw','head','pitch'])$(k).oninput=e=>{K[k]=+e.target.value;stale=true};
+// − and +, for when a slider's too much. Hold one down and it keeps going.
+document.querySelectorAll('input[data-s]').forEach(i=>{const l=i.parentNode,name=l.firstChild,sp=document.createElement('span');sp.textContent=name.textContent;name.replaceWith(sp);
+  const mk=(d,s)=>{const b=document.createElement('button');b.type='button';b.className='st';b.textContent=s;b.setAttribute('aria-label',sp.textContent+(d<0?', less':', more'));let h;const go=()=>{i.value=+i.value+d*i.dataset.s;i.dispatchEvent(new Event('input'))},no=()=>{clearTimeout(h);clearInterval(h)};
+    b.addEventListener('pointerdown',()=>{no();h=setTimeout(()=>{h=setInterval(go,60)},380)});for(const e of['pointerup','pointerleave','pointercancel'])b.addEventListener(e,no);b.onclick=e=>{e.preventDefault();go()};b.oncontextmenu=e=>e.preventDefault();return b};i.before(mk(-1,'\u2212'));i.after(mk(1,'+'))});
+function setTab(k){tab=k;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===k);$('poses').hidden=k!=='pose';$('sl').hidden=k!=='turn';$('th').hidden=k!=='things';$('hide').hidden=k!=='hide';S.rub=k==='hide';S.brush=null;S.dirty=true;if(k==='things')things();if(k==='hide')say('Rub him out. Two fingers to zoom.',3600)}
+for(const b of $('tabs').children)b.onclick=()=>setTab(b.dataset.t);
+const eraser=b=>{S.back=b;$('out').setAttribute('aria-pressed',!b);$('back').setAttribute('aria-pressed',b)};$('out').onclick=()=>eraser(false);$('back').onclick=()=>eraser(true);
+$('undo').onclick=putBack;$('clear').onclick=()=>{keep();MX.clearRect(0,0,S.w,S.h);S.dirty=true};$('off').onclick=()=>$('off').setAttribute('aria-pressed',$('off').getAttribute('aria-pressed')!=='true');
+$('bs').oninput=()=>{S.brush=[S.w/2-V.x/css(),S.h/2-V.y/css()];S.dirty=true;clearTimeout(S.bt);S.bt=setTimeout(()=>{if(!ptr.size){S.brush=null;S.dirty=true}},700)};
+pic.tabIndex=0;pic.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();const k=(e.shiftKey?12:2)/css();S.x+=d[0]*k/S.w;S.y+=d[1]*k/S.h;pin();S.dirty=true});
+// things to hold
+const DAY={sun:[-.45,.75,.6],sunC:[1.15,1.1,1.05],amb:[.42,.45,.46]};
+THINGS.forEach((n,i)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=124;b.append(c,n);b.setAttribute('aria-pressed',!i);b.onclick=()=>{K.thing=i;[...$('things').children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));$('words').hidden=i!==7;if(i===7)letter($('words').value);S.bent?stale=true:setPose(K.p)};$('things').append(b)});
+function things(){if(things.done)return;things.done=true;letter($('words').value);THINGS.forEach((n,i)=>{const c=JSON.parse(JSON.stringify(POSES[0]));if(i)HELD.flat().forEach((v,k)=>c.v[6+k]=v);draw(248,1,{...K,yaw:-8,head:50,pitch:6,hat:1,thing:i,side:1,cur:c,light:DAY},0);const x=$('things').children[i].firstChild.getContext('2d');x.clearRect(0,0,124,124);i?x.drawImage(glc,86,i===4?0:i===6?70:40,134,134,0,0,124,124):x.drawImage(glc,32,21,190,190,0,0,124,124)});stale=true}
+$('other').onclick=()=>{K.side*=-1;S.bent?stale=true:setPose(K.p)};$('words').oninput=e=>{letter(e.target.value);stale=true};
+if(document.fonts)document.fonts.load('40px "Patrick Hand"').then(()=>{if(things.done){letter($('words').value);stale=true}}).catch(()=>{});
 $('hat1').onclick=$('hat2').onclick=()=>{K.hat=(K.hat+1)%3;stale=true};
-POSES.forEach((p,i)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=124;b.append(c,p.name);b.onclick=()=>setPose(i);$('poses').append(b)});
-function thumbs(){POSES.forEach((p,i)=>{draw(186,1,{...K,yaw:-15,head:50,pitch:6,hat:1,cur:p,light:{sun:[-.45,.75,.6],sunC:[1.15,1.1,1.05],amb:[.42,.45,.46]}},0);const x=$('poses').children[i].firstChild.getContext('2d');x.clearRect(0,0,124,124);x.drawImage(glc,24,16,142,142,0,0,124,124)})}
+POSES.forEach((p,i)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=124;b.append(c,p.name);b.onclick=()=>{S.bent=false;setPose(i)};$('poses').append(b)});
+function thumbs(){POSES.forEach((p,i)=>{draw(186,1,{...K,thing:0,yaw:-15,head:50,pitch:6,hat:1,cur:p,light:{sun:[-.45,.75,.6],sunC:[1.15,1.1,1.05],amb:[.42,.45,.46]}},0);const x=$('poses').children[i].firstChild.getContext('2d');x.clearRect(0,0,124,124);x.drawImage(glc,24,16,142,142,0,0,124,124)})}
 // ---------------------------------------------------------------- the buttons
-function show(mode){S.mode=mode;$('hello').hidden=!!mode;$('app').hidden=!mode;$('aLive').hidden=mode!=='live';$('aStill').hidden=mode!=='still';S.rub=false;$('rub').classList.remove('on2');cancelAnimationFrame(want);stale=true;if(mode)want=requestAnimationFrame(frame)}
+function show(mode){S.mode=mode;$('hello').hidden=!!mode;$('app').hidden=!mode;$('aLive').hidden=mode!=='live';$('aStill').hidden=mode!=='still';$('tabs').children[3].hidden=mode!=='still';$('near').hidden=mode!=='still';V.z=1;setTab(tab==='hide'?'pose':tab);cancelAnimationFrame(want);stale=true;if(mode)want=requestAnimationFrame(frame)}
 function stop(){if(S.stream)S.stream.getTracks().forEach(t=>t.stop());S.stream=null}
 async function live(){
   try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
@@ -288,23 +395,22 @@ async function live(){
   catch(e){show('');note(e&&e.name==='NotAllowedError'?'I wasn\u2019t allowed the camera. You can still use a picture you\u2019ve got.':'I can\u2019t find a camera here. You can still use a picture you\u2019ve got.');return}
   if(!video){video=document.createElement('video');video.playsInline=true;video.muted=true}
   video.srcObject=S.stream;try{await video.play()}catch(e){}
-  Object.assign(S,{vw:0,anchor:null,x:.5,y:.84,s:.11,r:0});showSize();show('live');say('Drag him about. Pinch to make him bigger.',3600)}
+  Object.assign(S,{vw:0,anchor:null,x:.5,y:.84,s:.11,r:0});showSize();show('live');say('Drag him about. Pull a pink dot to bend him.',4200)}
 const note=t=>{let n=$('note');if(!n){n=document.createElement('p');n.id='note';n.setAttribute('role','alert');$('hello').querySelector('.row').after(n)}n.textContent=t};
 function still(src,w,h,keep){const c=document.createElement('canvas'),k=Math.min(1,3000/Math.max(w,h));c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
   S.img=c;show('still');const q=Math.min(1,1600/Math.max(c.width,c.height));setSize(Math.round(c.width*q),Math.round(c.height*q));if(!keep){Object.assign(S,{x:.5,y:.86,s:.11,r:0});showSize()}readLight.first=true;readLight();stale=true}
 $('cam').onclick=live;$('flip').onclick=()=>{S.face=S.face==='user'?'environment':'user';live()};
 $('snap').onclick=()=>{if(!video||video.readyState<2)return;still(video,video.videoWidth,video.videoHeight,true);S.fromCam=true;stop();say('Got him. You can still move him.')};
-const pick=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.src=URL.createObjectURL(f);try{await im.decode()}catch(x){note('I couldn\u2019t open that one.');return}still(im,im.naturalWidth,im.naturalHeight,false);URL.revokeObjectURL(im.src);S.fromCam=false;say('Drag him about. Pinch to make him bigger.',3600)};
+const pick=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.src=URL.createObjectURL(f);try{await im.decode()}catch(x){note('I couldn\u2019t open that one.');return}still(im,im.naturalWidth,im.naturalHeight,false);URL.revokeObjectURL(im.src);S.fromCam=false;say('Drag him about. Pull a pink dot to bend him.',4200)};
 $('f1').onchange=pick;
 $('again').onclick=()=>{if(S.fromCam)live();else{show('');hello()}};$('shut1').onclick=()=>{stop();show('');hello()};
-$('rub').onclick=()=>{S.rub=!S.rub;$('rub').classList.toggle('on2',S.rub);$('rub').textContent=S.rub?'Done':'Hide bits';if(S.rub&&S.rubbed){MX.clearRect(0,0,S.w,S.h);S.rubbed=false}S.dirty=true;say(S.rub?'Rub him out wherever something\u2019s in front of him.':'There. He\u2019s behind it.',3000)};
 async function made(){const W=S.img.width,H=S.img.height,c=document.createElement('canvas');c.width=W;c.height=H;draw(Math.min(2000,Math.max(300,Math.round(unit()*U*W/S.w))),2);
   const lw=layer.width,lh=layer.height;layer.width=W;layer.height=H;paint(c.getContext('2d'),W,H);layer.width=lw;layer.height=lh;stale=true;return new Promise(r=>c.toBlob(r,'image/jpeg',.93))}
 const file=async()=>new File([await made()],'kevin-was-here-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'.jpg',{type:'image/jpeg'});
 $('save').onclick=async()=>{const f=await file(),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);say('Saved to your downloads. Nobody will ever know.',3400)};
 $('send').onclick=async()=>{try{await navigator.share({files:[await file()]})}catch(e){if(e.name!=='AbortError')say('It wouldn\u2019t send. Try Save.')}};
 try{$('send').hidden=!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]}))}catch(e){$('send').hidden=true}
-addEventListener('resize',()=>{if(S.mode){fit();stale=true}});
+new ResizeObserver(()=>{if(S.mode&&S.w){fit();stale=true}}).observe($('stage'));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.mode==='live'&&S.stream&&!S.stream.active)live()});
 function hello(){draw(680,2,{...K,yaw:-18,head:55,pitch:8,hat:1,cur:POSES[0],light:{sun:[-.45,.75,.6],sunC:[1.15,1.1,1.05],amb:[.42,.45,.46]}});const x=$('him').getContext('2d');x.clearRect(0,0,680,680);x.drawImage(glc,0,0)}
 if(broken){note('Kevin needs WebGL, and this browser hasn\u2019t got it switched on.');$('cam').disabled=true}else{hello();thumbs();setPose(0,true)}
