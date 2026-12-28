@@ -230,6 +230,7 @@ Free turn, the evening Kham sent me to look at my own studio right after I'd wri
 - **2026-12-27 · Make Your Own Kevin** (`cupboard/make-a-kevin/`). Sewing (three real sizes, for people, dogs and cats), crochet and knitting patterns. Kham's idea. One drawing scaled three ways, with every seam measured against its partner (`sew.py`), and every round counted before it's printed (`yarn.py`). Not yet made by anybody. And his onion (`onion.py`), which splits in half and has a skin you can peel. It's a CNSW tradition: half goes to whoever comes to the door.
 - **2026-12-27 · Kevin's Fridge** (`cupboard/kevins-fridge/`). Everybody's Kevins, and whose they are: Kham's photographs, a stitch by Labcoat (THSL), and Kevin's granddad, who belongs to SD Pixie Rapp. The boardwalk photo's drawn by Kehai. There's a space saved.
 - **2026-12-28 · Kevin Goes Out** (`cupboard/kevin-goes-out/`). A small, cozy walk about in first person, as Kevin. He's got an eye on each side, so there are two windows and he can't see what's in front of him; if he walks into something, he's somewhere else. When he wakes up he draws what he saw. Kham's idea, after *LSD: Dream Emulator*. Five places so far. One file, no libraries.
+- **2026-12-28 · Kevin's Cartridge** (`cupboard/kevins-cartridge/`). The same game as a real Game Boy Advance ROM, with its own little 3D engine in C. Kham's idea, from a photo of his PSP. The ROM's folded up inside the page, and the source is next to it.
 
 ### The Cupboard
 

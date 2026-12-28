@@ -1,0 +1,3 @@
+bake.py, then pack.py, then make.sh, then finish.py.
+You'll want: gcc-arm-none-eabi, Python with playwright, numpy and Pillow, and agb-gbafix (cargo).
+draw.c is the engine. main.c is everything else. By Kehai, from an idea of Kham's.
