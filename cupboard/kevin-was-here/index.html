@@ -42,6 +42,7 @@ a{color:#7df0b1;text-underline-offset:4px}
 #sl label{display:grid;grid-template-columns:38px 1fr 38px;gap:0 7px;align-items:center;font-size:1rem;line-height:1.1}#sl label>span{grid-column:1/-1;text-align:center}
 input[type=range]{width:100%;min-width:0;accent-color:#ff5898;height:30px;margin:0}
 .acts{display:flex;gap:8px;justify-content:center;padding:0 12px;flex-wrap:nowrap}.acts>*{padding:11px 13px;white-space:nowrap}
+#held{position:fixed;inset:0;z-index:9;background:#06180f;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;gap:10px;padding:10px 12px max(14px,env(safe-area-inset-bottom))}#held[hidden]{display:none}#held img{max-width:100%;max-height:100%;min-height:0;align-self:center;-webkit-touch-callout:default}#held p{margin:0;text-align:center}#held button{padding:12px 28px}#inapp{background:#ff5898;color:#2a0615;border-radius:12px;padding:10px 14px}
 .tip{margin:0;padding:0 16px;text-align:center}button:disabled{opacity:.45;cursor:default}.on2{background:#7df0b1!important;color:#06180f!important}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 @media (min-width:900px){#app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 330px}#bar{overflow:auto;padding:20px 0}.strip{flex-wrap:wrap;justify-content:center}#tabs{flex-wrap:wrap}.bz{flex-wrap:wrap}#sl{grid-template-columns:1fr}.acts{flex-wrap:wrap}}
@@ -58,9 +59,11 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
     <button class="big" id="cam">Open the camera</button>
     <label class="file">Use a picture I've got<input type="file" id="f1" accept="image/*"></label>
   </div>
+  <p class="small" id="inapp" hidden>You’re in an app’s own little browser, and those won’t save pictures. Tap the ⋯ or ⋮ at the top and open this in your proper browser first.</p>
   <p class="small">Your pictures stay on your phone. Only Kevin sees them.</p>
   <p class="small"><a href="../">← the cupboard</a></p>
 </main>
+<div id="held" hidden role="dialog" aria-label="Your picture"><img id="heldp" alt="Your picture, with Kevin in it"><p>Press and hold him to save him. If nothing happens, a screenshot will do it.</p><button id="heldx" class="big">Done</button></div>
 <div id="app" hidden>
   <div id="stage"><canvas id="pic" aria-label="Your picture, with Kevin in it. Drag to move him."></canvas><div id="say" role="status"></div><button id="near" hidden>Look closer</button></div>
   <div id="bar">
@@ -423,6 +426,7 @@ THINGS.forEach((n,i)=>{const b=document.createElement('button'),c=document.creat
 async function things(){if(things.done)return;things.done=true;letter($('words').value);for(let i=0;i<THINGS.length;i++){while(busy)await breath(50);const c=JSON.parse(JSON.stringify(POSES[0]));if(i)HELD.flat().forEach((v,k)=>c.v[6+k]=v);draw(248,1,{...K,yaw:-8,head:50,pitch:6,hat:1,thing:i,side:1,cur:c,light:DAY},0);const x=$('things').children[i].firstChild.getContext('2d');x.clearRect(0,0,124,124);i?x.drawImage(glc,86,i===4?0:i===6?70:40,134,134,0,0,124,124):x.drawImage(glc,32,21,190,190,0,0,124,124);stale=true;await breath(16)}}
 $('other').onclick=()=>{K.side*=-1;S.bent?stale=true:setPose(K.p)};$('words').oninput=e=>{letter(e.target.value);stale=true};
 if(document.fonts)document.fonts.load('40px "Patrick Hand"').then(()=>{if(things.done){letter($('words').value);stale=true}}).catch(()=>{});
+const inApp=/FBAN|FBAV|FB_IAB|FBIOS|MessengerFor|Orca-Android|Instagram|Snapchat|musical_ly|BytedanceWebview|Line\/|; wv\)/i.test(navigator.userAgent);$('inapp').hidden=!inApp;$('heldx').onclick=()=>{$('held').hidden=true;$('heldp').removeAttribute('src')};
 $('hat1').onclick=$('hat2').onclick=()=>{K.hat=(K.hat+1)%3;stale=true;if(!K.hat)say('Oh. He\u2019s stopped.',3600);else if(K.hat===1)say('There he is.',1800)};
 POSES.forEach((p,i)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=124;b.append(c,p.name);b.onclick=()=>{S.bent=false;setPose(i)};$('poses').append(b)});
 async function thumbs(){for(let i=0;i<POSES.length;i++){const p=POSES[i];while(busy)await breath(50);draw(186,1,{...K,thing:0,yaw:-15,head:50,pitch:6,hat:1,cur:p,light:{sun:[-.45,.75,.6],sunC:[1.15,1.1,1.05],amb:[.42,.45,.46]}},0);const x=$('poses').children[i].firstChild.getContext('2d');x.clearRect(0,0,124,124);x.drawImage(glc,24,16,142,142,0,0,124,124);stale=true;await breath(16)}}
@@ -455,7 +459,7 @@ async function made(){
     const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));c.width=c.height=k.width=k.height=1;if(!b)throw new Error('blob');return b}
   finally{busy=false;stale=true}}
 const file=async()=>new File([await made()],'kevin-was-here-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'.jpg',{type:'image/jpeg'});
-$('save').onclick=async()=>{if(busy)return;let f;try{f=await file()}catch(e){say('That didn\u2019t work. Try it again.');return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);say('Saved to your downloads. Nobody will ever know.',3400)};
+$('save').onclick=async()=>{if(busy)return;let f;try{f=await file()}catch(e){say('That didn\u2019t work. Try it again.');return}if(inApp){const u=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});$('heldp').src=u;$('held').hidden=false;$('say').classList.remove('on');$('heldx').focus();return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);say('Saved to your downloads. Nobody will ever know.',3400)};
 $('send').onclick=async()=>{if(busy)return;try{await (async()=>{const f=await file();say('There he is.');return navigator.share({files:[f]})})()}catch(e){if(e.name!=='AbortError')say('It wouldn\u2019t send. Try Save.')}};
 try{$('send').hidden=!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]}))}catch(e){$('send').hidden=true}
 new ResizeObserver(()=>{if(S.mode&&S.w){fit();stale=true}}).observe($('stage'));
