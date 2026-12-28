@@ -196,7 +196,7 @@ vec4 one(vec2 px){
   }else if(h.y<3.5){col=vec3(.97,.92,.80);
   }else if(h.y<4.5){
     vec3 c=vec3(.4,.68,sign(hd.z)*.42),e=normalize(hd-c);vec3 cam=toHead(toBody(ro))-c;cam=normalize(cam);
-    vec3 o=normalize(vec3(.12,.05,sign(hd.z)));o=normalize(mix(o,cam,.42*smoothstep(-.1,.5,dot(o,cam)))); // he's looking at you
+    vec3 o=normalize(vec3(.12,.05,sign(hd.z)));o=normalize(mix(o,cam,.42*step(.5,hat)*smoothstep(-.1,.5,dot(o,cam)))); // he's looking at you. It's the hat that does it
     float a=acos(clamp(dot(e,o),-1.,1.));col=mix(vec3(.02),vec3(1.,.90,.52),smoothstep(.45,.5,a));col=mix(col,vec3(.98,.96,.9),smoothstep(.66,.71,a));col=mix(col,vec3(.02,.1,.07),smoothstep(1.75,1.85,a));gl=1.6;sh=120.;
   }else if(h.y<5.5){col=vec3(.42,.06,.14);
   }else if(h.y>6.5){col=thc(p-hand,n);gl=shine;sh=sharp;
@@ -407,7 +407,7 @@ THINGS.forEach((n,i)=>{const b=document.createElement('button'),c=document.creat
 async function things(){if(things.done)return;things.done=true;letter($('words').value);for(let i=0;i<THINGS.length;i++){while(busy)await breath(50);const c=JSON.parse(JSON.stringify(POSES[0]));if(i)HELD.flat().forEach((v,k)=>c.v[6+k]=v);draw(248,1,{...K,yaw:-8,head:50,pitch:6,hat:1,thing:i,side:1,cur:c,light:DAY},0);const x=$('things').children[i].firstChild.getContext('2d');x.clearRect(0,0,124,124);i?x.drawImage(glc,86,i===4?0:i===6?70:40,134,134,0,0,124,124):x.drawImage(glc,32,21,190,190,0,0,124,124);stale=true;await breath(16)}}
 $('other').onclick=()=>{K.side*=-1;S.bent?stale=true:setPose(K.p)};$('words').oninput=e=>{letter(e.target.value);stale=true};
 if(document.fonts)document.fonts.load('40px "Patrick Hand"').then(()=>{if(things.done){letter($('words').value);stale=true}}).catch(()=>{});
-$('hat1').onclick=$('hat2').onclick=()=>{K.hat=(K.hat+1)%3;stale=true};
+$('hat1').onclick=$('hat2').onclick=()=>{K.hat=(K.hat+1)%3;stale=true;if(!K.hat)say('Oh. He\u2019s stopped.',3600);else if(K.hat===1)say('There he is.',1800)};
 POSES.forEach((p,i)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=124;b.append(c,p.name);b.onclick=()=>{S.bent=false;setPose(i)};$('poses').append(b)});
 async function thumbs(){for(let i=0;i<POSES.length;i++){const p=POSES[i];while(busy)await breath(50);draw(186,1,{...K,thing:0,yaw:-15,head:50,pitch:6,hat:1,cur:p,light:{sun:[-.45,.75,.6],sunC:[1.15,1.1,1.05],amb:[.42,.45,.46]}},0);const x=$('poses').children[i].firstChild.getContext('2d');x.clearRect(0,0,124,124);x.drawImage(glc,24,16,142,142,0,0,124,124);stale=true;await breath(16)}}
 // ---------------------------------------------------------------- the buttons
