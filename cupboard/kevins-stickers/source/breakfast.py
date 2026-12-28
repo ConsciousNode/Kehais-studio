@@ -26,9 +26,7 @@ for i,s in enumerate(S):print(i+1,[round(v/300,2) for v in(s[1].start,s[0].start
 o=Image.new('RGB',(W,H),'#7d8a86');o.paste(Image.fromarray(rgb),(0,0),Image.fromarray(a));o.resize((W//2,H//2),Image.LANCZOS).save('/tmp/look2.png')
 
 D='/home/claude/kehais-studio/cupboard/kevins-stickers/'
-i=max(range(n),key=lambda i:(lab==i+1).sum());s=tuple(slice(q.start-6,q.stop+6) for q in S[i]);q=np.dstack([rgb[s],a[s]]);Image.fromarray(q,'RGBA').save(D+'kevin-second-breakfast.png',dpi=(300,300),optimize=True);print(q.shape)
-# a page with two on. There are always two
-P2=Image.new('RGB',(2550,3300),'white');k=Image.fromarray(sheet[s]);y0=(3300-2*k.height)//3
-for j in(0,1):P2.paste(k,((2550-k.width)//2,y0+j*(k.height+y0)))
-P2.save(D+'second-breakfast.pdf',resolution=300,quality=95)
-b=Image.new('RGB',(k.width,k.height),'#7d8a86');f=Image.fromarray(q,'RGBA');b.paste(f,(0,0),f);b.save('/tmp/look2.png')
+for i,nm in enumerate(('first','second')):
+    s=tuple(slice(q.start-6,q.stop+6) for q in S[i]);q=np.dstack([rgb[s],a[s]]);Image.fromarray(q,'RGBA').save(D+f'kevin-{nm}-breakfast.png',dpi=(300,300),optimize=True);print(nm,q.shape)
+Image.fromarray(sheet).save(D+'second-breakfast.pdf',resolution=300,quality=95)
+o.resize((1275,1650)).save('/tmp/look2.png')
