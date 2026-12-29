@@ -79,13 +79,13 @@ IW static void ground(const Room*r){
   int m=(a*2-53);u32 u=(u32)(((s64)ox*r->su)>>8),v=(u32)(((s64)oz*r->sv)>>8);s32 du=((s64)sx*r->su)>>14,dv=((s64)sz*r->sv)>>14;u+=(du*m)>>1;v+=(dv*m)>>1;
   do{int c=t[((v>>8)&0xff00)|((u>>16)&0xff)];*d++=c|c<<8;u+=du;v+=dv;}while(--n);}
 }
-void rows(const Room*r){for(int y=0;y<56;y++){int z=(eyeQ*69*2)/(2*y+1);row[y].z=z;int l=0;if(r->out)l=z<30*256?0:z<52*256?1:z<84*256?2:3;row[y].t=D+r->floor[l];}}
+void rows(const Room*r){for(int y=0;y<56;y++){int z=(eyeQ*69*2)/(2*y+1);row[y].z=z;int l=0;if(r->out&&r->out<3)l=z<30*256?0:z<52*256?1:z<84*256?2:3;row[y].t=D+r->floor[l];}}
 void setup(void){for(int i=1;i<4097;i++)rec[i]=0x1000000/i;}
 extern void scene(void);
 IW void eye(u16*pg,int side,const Room*r,int x,int z,int h){   // x, z in 256ths, h 1024 to a turn
  int a=(h+(side?-165:165))&1023;fx=SIN[a];fz=SIN[a+256];rx=-fz;rz=fx;cx=x;cz=z;page=pg+6*120;left=side?63:3;nhit=0;for(int c=0;c<COLS;c++)head[c]=0xffff;
  ground(r);
- if(r==&ROOM[2])for(int i=0;i<90;i++){int d=(STAR[i][0]-a)&1023;if(d>512)d-=1024;if(d>-110&&d<110){int cs=SIN[(d&1023)+256],sx=27-(SIN[d&1023]*35)/cs,y=55-STAR[i][1];if(sx>=0&&sx<COLS&&y>=YS[sx])page[left+sx+y*120]=0x0202;}}
+ if(r->out>1||r==&ROOM[2])for(int i=0;i<90;i++){int d=(STAR[i][0]-a)&1023;if(d>512)d-=1024;if(d>-110&&d<110){int cs=SIN[(d&1023)+256],sx=27-(SIN[d&1023]*35)/cs,y=55-STAR[i][1];if(sx>=0&&sx<COLS&&y>=YS[sx])page[left+sx+y*120]=0x0202;}}
  for(int i=0;i<r->nseg;i++)wall(&r->seg[i]);for(int i=0;i<r->nflat;i++)flat(&r->flat[i]);
  scene();resolve();
 }

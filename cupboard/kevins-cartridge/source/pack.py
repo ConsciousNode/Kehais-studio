@@ -1,7 +1,7 @@
 # squash the baked pictures to 8-bit, and write them out for the cartridge
 import json,base64,math,numpy as np
 from PIL import Image
-J=json.load(open('/tmp/bake.json'));B=bytearray();H=[];NAMES=['kitchen','living','moon','barry','page'];IDS=J['ids'];SAY=list(J['says']);ALL=SAY+[i for i in IDS if i not in SAY]+['worktop']
+J=json.load(open('/tmp/bake.json'));B=bytearray();H=[];NAMES=['kitchen','living','moon','barry','page','outside','bath','river','woods','socks','ice','barbecue'];RE=dict(tank='river',car='outside',lift='page',train='ice',top='page');IDS=J['ids'];SAY=list(J['says']);ALL=SAY+[i for i in IDS if i not in SAY]+['worktop']
 rd=lambda s,w,h:np.frombuffer(base64.b64decode(s),np.uint8).reshape(h,w,4).astype(np.float32)
 def put(a):
     while len(B)%4:B.append(0)
@@ -58,6 +58,7 @@ for n in NAMES:
             for _ in range([0,1,3,6][k]):a=(a*2+np.roll(a,1,0)+np.roll(a,-1,0)+np.roll(a,1,1)+np.roll(a,-1,1))/6
             lv.append(a+(fog-a)*[0,.18,.5,.85][k])
     else:lv=[fl]
+    if R['wrap']==128:lv=[fl]
     S=[(s,rd(s['px'],s['tw'],s['th'])) for s in R['segs']]
     P={k:[rd(p,s['tw'],s['th']) for p in s['px']] for k,s in R['sprites'].items()}
     if 'balloon' in P: # a string you can see from here
@@ -65,8 +66,8 @@ for n in NAMES:
         for y in range(len(b)):
             if 0<w[y]<4:x=int(np.nonzero(m[y])[0].mean());b[y,x-1:x+2]=[205,200,215,255]
     imgs=[(a,9000) for a in lv]+[(a,3500) for _,a in S]+[(a,2500) for l in P.values() for a in l[:4]]
-    if n=='kitchen':TH=[[rd(b,24,30) for b in a] for a in J['thumb']];imgs+=[(b,130) for a in TH for b in a]
-    p=Pal(imgs,222,[fog,[255,248,224]])
+    if n=='kitchen':TH=[[rd(b,24,30) for b in a] for a in J['thumb']];imgs+=[(b,40) for a in TH for b in a]
+    p=Pal(imgs,222,[fog,[255,248,224]]+[list(c) for c in {tuple(f[5]) for f in R['flats']}])
     C.append(f'static const u16 pal_{n}[224]={{{pal(p.p)}}};')
     floor=[put(p.map(a,6)) for a in lv];floor+=[floor[-1]]*(4-len(floor))
     sg=[]
@@ -84,7 +85,7 @@ for n in NAMES:
     for k,s in R['sprites'].items():
         offs=[put(cols(p.map(a,4))) for a in P[k]];assert offs[-1]-offs[0]==(len(offs)-1)*((s['tw']*(s['th']+1)+3)//4*4)
         sp.append('{%d,%d,%d,%d,%d,%d,%d,%d,%d}'%(s['n'],q4(s['r']),q4(s['y0']),q4(s['y1']),s['tw'],s['th']+1,round(s['th']/(s['y1']-s['y0'])*65536/(69*512)*256),(s['tw']*(s['th']+1)+3)//4*4,offs[0]))
-        H.append(f'#define SP_{k.upper()} {len(sp)-1}')
+        H.append(f'#define SP_{(k if NAMES.index(n)<5 else n[0:2]+k).upper()} {len(sp)-1}')
     C.append(f'static const Spr spr_{n}[]={{{",".join(sp) or "{0}"}}};')
     near=lambda c:int(((p.p-np.array(c))**2).sum(1).argmin())+1
     fs=[]
@@ -95,20 +96,22 @@ for n in NAMES:
             for k in(-1,1):o=2.2 if k>0 else 0;fs.append((-6+k*1.2-.6,-14+i*4.4+o,-6+k*1.2+.6,-12.2+i*4.4+o,.12,near([72,72,82])))
     if n=='page':
         for b in R['low']:fs.append((*b,1.1,near([43,39,48])))
+    for f in R['flats']:fs.append((*f[:5],near(f[5])))
+    KS=list(R['sprites']);C.append('static const Ex ex_%s[]={%s};'%(n,','.join('{%d,%d,%d,%d,%d,%g,%d}'%(KS.index(e[0]),e[5] if len(e)>5 else 0,q4(e[1]),q4(e[2]),q4(e[3]),e[4],round(256*(e[6] if len(e)>6 else 1))) for e in R['ex']) or '{0}'))
     C.append(f'static const Flat flat_{n}[]={{{",".join("{%d,%d,%d,%d,%d,%d}"%(*[q4(v) for v in f[:5]],put([f[5]]*4)) for f in fs) or "{0}"}}};')
     th=[]
     for o in R['things']:
-        b=o['b'];to=[NAMES.index(t) for t in o['to']];to=(to+to+[255,255])[:2]
-        th.append('{%d,%g,%g,%g,%g,%g,%d,{%s},%d,%d,{%d,%d}}'%(ALL.index(o['id']),o['x'],o['z'],o['r'] or 0,o['y'],o.get('see') or 0,1 if b else 0,','.join('%g'%v for v in (b or [0]*4)),o.get('hush') or 0,o.get('open') or 0,*to))
+        b=o['b'];to=[NAMES.index(RE.get(t,t)) for t in o['to'] if t!='*'];to=(to+to+[255,255])[:2]
+        th.append('{%d,%g,%g,%g,%g,%g,%d,{%s},%d,%d,{%d,%d}}'%(ALL.index(o['id'] if o['id'] in ALL else 'worktop'),o['x'],o['z'],o['r'] or 0,o['y'],o.get('see') or 0,1 if b else 0,','.join('%g'%v for v in (b or [0]*4)),o.get('hush') or 0,o.get('open') or 0,*to))
     C.append(f'static const Thing thing_{n}[]={{{",".join(th)}}};')
     if n=='kitchen':
         C.append('const s16 CANS[9][3]={%s};'%','.join('{%d,%d,%d}'%tuple(q4(v) for v in c) for c in R['cans']))
         C.append('const u32 THUMB[%d][2]={%s};'%(len(IDS),','.join('{%d,%d}'%tuple(put(cols(p.map(b,4))) for b in a) for a in TH)))
-    rooms.append('{pal_%s,%d,{%s},%d,%d,%d,%d,seg_%s,%d,spr_%s,flat_%s,%d,thing_%s,%d,{%g,%g,%g},{%s},%g,%g,%g,%g,PAD%d}'%(n,1 if R['wrap'] else 0,','.join(map(str,floor)),q4(R['floor']['fx']),q4(R['floor']['fz']),round(256*65536/R['floor']['fw']),round(256*65536/R['floor']['fd']),n,len(sg),n,n,len(fs),n,len(th),*R['start'],','.join(map(str,R['tune'])),R['w'],R['d'],R['round'],R['slow'],len(rooms)))
+    rooms.append('{pal_%s,%d,{%s},%d,%d,%d,%d,seg_%s,%d,spr_%s,flat_%s,%d,thing_%s,%d,{%g,%g,%g},{%s},%g,%g,%g,%g,PAD%d,ex_%s,%d}'%(n,(2 if R['stars'] else 1) if R['wrap'] and R['wrap']!=128 else 3 if R['stars'] else 0,','.join(map(str,floor)),q4(R['floor']['fx']),q4(R['floor']['fz']),round(256*65536/R['floor']['fw']),round(256*65536/R['floor']['fd']),n,len(sg),n,n,len(fs),n,len(th),*R['start'],','.join(map(str,R['tune'])),R['w'],R['d'],R['round'],R['slow'],len(rooms),n,len(R['ex'])))
 R=np.random.RandomState(7);C.append('const s16 STAR[90][2]={%s};'%','.join('{%d,%d}'%(R.randint(1024),int(69*math.tan(.04+R.rand()*.65))) for _ in range(90)))
 # ---- pictures
 def bank(D,dk):
-    P=[(rd(v,92,66),3000) for v in D['thing'].values()]+[(rd(D['big'],100,100),9000),(rd(D['word']['mug'],200,28),3000),(rd(D['small']['mug'],104,16),3000)]
+    P=[(rd(v,92,66),1400) for v in D['thing'].values()]+[(rd(D['big'],100,100),12000),(rd(D['word']['mug'],200,28),3000),(rd(D['small']['mug'],104,16),3000)]
     pg=np.array([23,22,31.] if dk else [255,253,248]);o=[]
     def flat(a):a=a.copy();k=a[...,3:]/255;a[...,:3]=a[...,:3]*k+pg*(1-k);a[...,3]=np.where(a[...,3]>38,255,0);return a
     ex=[[23,22,31],[240,240,240]] if dk else [[255,250,240],[238,241,234],[255,255,255],[182,196,188],[169,203,228]]
@@ -137,11 +140,12 @@ def puff(f,l,q):
 for k,a in dict(STEP=(1300,.05,3),BONK=(210,.14,1)).items():b,n=puff(*a);C.append(f'const u32 {k}={put(b)};');H.append(f'#define {k}_N {n}')
 # ---- words
 C.append('const char*const SAYS[][2]={%s};'%','.join('{%s,%s}'%(cs(J['says'][i][0]),cs(J['says'][i][1]) if len(J['says'][i])>1 else '0') for i in SAY))
-C.append('const s8 PIC[]={%s};'%','.join(str(IDS.index(i)) if i in IDS else '-1' for i in ALL))
-C.append('const Room ROOM[5]={%s};'%',\n'.join(rooms))
+C.append('const s16 PIC[]={%s};'%','.join(str(IDS.index(i)) if i in IDS else '-1' for i in ALL))
+C.append('const Room ROOM[NR]={%s};'%',\n'.join(rooms))
 C.append('const u16 PITCH[128]={%s};'%','.join(str(min(65535,round(4096*2**((n-76)/12)))) for n in range(128)))
 C.append('const s16 SIN[1280]={%s};'%','.join(str(round(4096*math.sin(i*math.tau/1024))) for i in range(1280)))
 sp=[int(math.ceil(27-26.5*math.sqrt(max(0,1-((y-55.5)/56)**2)))) for y in range(112)];C.append('const u8 XS[112]={%s};'%','.join(map(str,sp)))
 ys=[min([y for y in range(56) if sp[y]<=x and 53-sp[y]>=x]+[56]) for x in range(54)];C.append('const u8 YS[54]={%s};'%','.join(map(str,ys)))
-H+= [f'#define N_PIC {len(IDS)}',f'#define N_END {len(J["ends"])}',f'#define T_WALL {ALL.index("wall")}',f'#define T_WORK {ALL.index("worktop")}']
+H+= [f'#define T_YANA {ALL.index("yana")}',f'#define T_CAME {ALL.index("yanacame")}',f'#define N_PIC {len(IDS)}',f'#define N_END {len(J["ends"])}',f'#define T_WALL {ALL.index("wall")}',f'#define T_WORK {ALL.index("worktop")}']
+H.insert(0,f'#define NR {len(NAMES)}')
 open('data.bin','wb').write(B);open('data.c','w').write('\n'.join(C)+'\n');open('data.h','w').write('\n'.join(H)+'\n');print(len(B)/1e6,'MB')
