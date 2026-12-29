@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For Pixie</title>
+<meta name="description" content="One line at a time.">
+<style>
+html,body{margin:0;background:#e9e6df;color:#2a2440}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center}
+canvas{display:block;max-width:100vw;max-height:100vh;width:auto;height:auto;touch-action:manipulation}
+p{font:1.25rem/1.5 "Patrick Hand",ui-rounded,"Comic Sans MS",cursive;max-width:26em;margin:1.2em 1.4em;text-align:center;opacity:0;transition:opacity 3s}
+p.on{opacity:1}
+a{color:#a02060}
+@font-face{font-family:"Patrick Hand";src:url(/cupboard/patrick-hand.woff2) format("woff2"),url(../patrick-hand.woff2) format("woff2")}
+</style>
+</head>
+<body>
+<canvas id="c" width="1300" height="2050" role="img" aria-label="A pen drawing being made one line at a time. Kevin's standing at the bottom, all scribbled loops, green head and orange body and blue bones, one wing up and one behind his back, looking up and behind him. Above him there's an enormous hand, made of loops in every colour, holding a pen. It's halfway through doing his crown. In the space beside him it says For Pixie, from Kehai, 2026, with hearts."></canvas>
+<p id="t">In yours he's looking up and behind him. I wondered what at.<br><br><a id="png" download="for Pixie.png" href="for-pixie.png">Here's one to keep.</a></p>
+<script>
+// Every bit of this is a line. Nothing's filled in. Kevin's stood the way SD Pixie Rapp drew him on 29 December 2026.
+const W=1300,H=2050,c=document.getElementById('c'),x=c.getContext('2d');
+let s=20261229;const R=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},rr=(a,b)=>a+(b-a)*R();
+const K=(...p)=>p.map(([a,b])=>[a*.62+520,b*.62+690]);
+const curve=(p,closed=true,n=9)=>{const o=[],N=p.length;for(let i=0;i<(closed?N:N-1);i++){const g=j=>closed?p[(j+N)%N]:p[Math.max(0,Math.min(N-1,j))],[a,b,d,e]=[g(i-1),g(i),g(i+1),g(i+2)];for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;o.push([0,1].map(q=>.5*(2*b[q]+(d[q]-a[q])*t+(2*a[q]-5*b[q]+4*d[q]-e[q])*t2+(3*b[q]-a[q]-3*d[q]+e[q])*t3)))}}if(!closed)o.push(p[N-1]);return o};
+const straight=(p,closed=true)=>{const o=[];for(let i=0;i<(closed?p.length:p.length-1);i++){const a=p[i],b=p[(i+1)%p.length],n=Math.max(2,Math.hypot(a[0]-b[0],a[1]-b[1])/9|0);for(let k=0;k<n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}if(!closed)o.push(p[p.length-1]);return o};
+const S={
+ crown:straight(K([330,175],[435,250],[497,124],[585,215],[663,118],[745,215],[830,135],[828,260],[815,372],[650,395],[500,407],[385,412],[350,290])),
+ head:curve(K([385,410],[350,520],[345,640],[365,740],[420,805],[520,828],[660,832],[780,825],[880,775],[955,700],[990,656],[972,640],[935,622],[992,598],[940,510],[870,430],[800,378],[700,390],[560,404],[440,412])),
+ fin:curve(K([385,385],[290,290],[204,218],[197,300],[225,400],[275,480],[342,545],[356,460])),
+ body:curve(K([425,822],[365,905],[300,1040],[265,1180],[262,1300],[300,1400],[390,1465],[520,1492],[640,1500],[780,1492],[880,1455],[930,1370],[938,1240],[925,1120],[880,980],[830,880],[775,825],[600,835])),
+ wing:curve(K([405,940],[330,850],[250,740],[200,650],[180,628],[165,665],[172,770],[200,880],[240,980],[300,1060],[350,1035])),
+ behind:curve(K([805,842],[880,870],[940,920],[975,1000],[970,1060],[930,1130],[905,1010])),
+ legA:curve(K([388,1458],[370,1600],[378,1690],[397,1737],[448,1752],[520,1690],[590,1600],[628,1494])),
+ legB:curve(K([640,1494],[640,1610],[670,1720],[720,1800],[775,1795],[820,1720],[838,1600],[835,1470])),
+ boneA:curve(K([398,1737],[388,1790],[370,1835],[335,1870],[330,1905],[355,1918],[380,1895],[410,1915],[435,1900],[435,1865],[425,1840],[444,1752])),
+ boneB:curve(K([722,1800],[722,1890],[700,1925],[700,1965],[730,1975],[755,1945],[790,1965],[812,1940],[800,1905],[778,1885],[775,1795])),
+ eye:curve(K([690,475],[750,500],[775,560],[750,620],[690,645],[630,620],[605,560],[630,500])),
+ pupil:curve(K([672,488],[700,502],[708,536],[698,570],[672,584],[646,570],[636,536],[646,502])),
+ mouth:curve(K([775,645],[880,634],[930,622],[972,640],[985,655],[930,650],[860,648])),
+ cuff:curve([[-60,120],[90,128],[225,160],[252,280],[256,420],[236,560],[196,650],[60,652],[-60,650]]),
+ palm:curve([[200,200],[330,205],[450,215],[560,235],[650,280],[720,340],[720,460],[700,580],[620,660],[500,672],[390,652],[290,612],[200,600]]),
+ index:curve([[520,250],[610,236],[690,268],[746,340],[782,450],[812,560],[830,650],[818,700],[784,706],[758,672],[732,580],[698,490],[640,430],[560,400]]),
+ thumb:curve([[392,500],[500,506],[590,540],[670,596],[742,650],[784,694],[790,730],[760,752],[712,740],[640,704],[560,672],[470,664],[400,650]]),
+ middle:curve([[700,296],[782,342],[832,430],[862,540],[884,650],[872,706],[838,712],[814,660],[790,540],[750,420]]),
+ ring:curve([[770,336],[856,392],[908,490],[934,592],[926,644],[892,650],[866,600],[838,490]]),
+ pen:straight([[846,872],[826,828],[600,60],[646,46],[868,808]])
+};
+// what's in front of what
+const front={head:['crown','eye','mouth'],fin:['head','crown'],body:['wing','head'],behind:['body','head'],legA:['body'],legB:['body'],boneA:['legA'],boneB:['legB'],eye:['pupil'],crown:['pen'],palm:['cuff','index','thumb','pen'],index:['thumb'],middle:['index','thumb','pen'],ring:['middle','index'],pen:['index','thumb'],pencil:['pen','thumb','index']};
+const P={};for(const k in S){const p=new Path2D();S[k].forEach((q,i)=>i?p.lineTo(...q):p.moveTo(...q));p.closePath();P[k]=p}
+const G=6,gw=Math.ceil(W/G),gh=Math.ceil(H/G),grid={};
+const mc=document.createElement('canvas');mc.width=gw;mc.height=gh;const m=mc.getContext('2d',{willReadFrequently:true});
+function dist(name){if(grid[name])return grid[name];m.setTransform(1,0,0,1,0,0);m.clearRect(0,0,gw,gh);m.setTransform(1/G,0,0,1/G,0,0);m.globalCompositeOperation='source-over';m.fill(P[name]);m.globalCompositeOperation='destination-out';for(const f of front[name]||[])m.fill(P[f]);m.globalCompositeOperation='source-over';
+ const a=m.getImageData(0,0,gw,gh).data,d=new Float32Array(gw*gh);for(let i=0;i<d.length;i++)d[i]=a[i*4+3]>127&&i%gw&&i%gw<gw-1?1e4:0;
+ for(let y=1;y<gh;y++)for(let X=1;X<gw-1;X++){const i=y*gw+X;d[i]=Math.min(d[i],d[i-1]+1,d[i-gw]+1,d[i-gw-1]+1.41,d[i-gw+1]+1.41)}
+ for(let y=gh-2;y>=0;y--)for(let X=gw-2;X>0;X--){const i=y*gw+X;d[i]=Math.min(d[i],d[i+1]+1,d[i+gw]+1,d[i+gw+1]+1.41,d[i+gw-1]+1.41)}
+ return grid[name]=d}
+const L=[];// all the lines, in the order they get drawn
+const line=(pts,col,w=2.4,a=.8)=>pts.length>1&&L.push({pts,col,w,a});
+// going round and round. It always wanders off to wherever it's been least
+function loops(name,col,{r=13,n=1,w=2.3,a=.75,where=()=>1}={}){const d=dist(name),cells=[];for(let i=0;i<d.length;i++)if(d[i]>.8){const q=[(i%gw+.5)*G,((i/gw|0)+.5)*G];const v=where(...q);if(v>0)cells.push([q[0],q[1],1/v])}if(!cells.length)return;
+ const seen=new Map(),key=(X,Y)=>(X/26|0)*1000+(Y/26|0),area=cells.length*G*G;let len=area/(r*1.15)*n*1.75,cur=cells[R()*cells.length|0],cx=cur[0],cy=cur[1],th=R()*7,pts=[],goal=cur,dir=R()<.5?-1:1;
+ while(len>0){if(Math.hypot(goal[0]-cx,goal[1]-cy)<r*.8){let best=null,bs=1e9;for(let i=0;i<44;i++){const q=cells[R()*cells.length|0],D=Math.hypot(q[0]-cx,q[1]-cy);const sc=((seen.get(key(q[0],q[1]))||0)*q[2])*230+D*(.5+R()*.7);if(sc<bs){bs=sc;best=q}}goal=best}
+  const D=Math.hypot(goal[0]-cx,goal[1]-cy)||1,st=1.5;let nx=cx+(goal[0]-cx)/D*st,ny=cy+(goal[1]-cy)/D*st;const g=(ny/G|0)*gw+(nx/G|0);let e=(d[g]||0)*G;
+  if(e<2){if(pts.length>4)line(pts,col,w,a);pts=[];goal=cells[R()*cells.length|0];cx=goal[0];cy=goal[1];goal=cells[R()*cells.length|0];len-=9;continue}
+  cx=nx;cy=ny;const q=Math.min(e*.92,r*(1+.4*Math.sin(th*.13)+.2*Math.sin(th*.41)));th+=dir*.42;const px=cx+q*Math.cos(th),py=cy+q*.86*Math.sin(th+.3);if(pts.length){const l=pts[pts.length-1];len-=Math.hypot(px-l[0],py-l[1])}pts.push([px,py]);const kk=key(cx,cy);seen.set(kk,(seen.get(kk)||0)+.05);
+  if(pts.length>420){line(pts,col,w,a);pts=[pts[pts.length-1]]}}
+ if(pts.length>4)line(pts,col,w,a)}
+const inside=(n,q)=>m.isPointInPath(P[n],q[0],q[1]);
+function edge(pts,name,col,w=5,a=.85,go=2,j=1.5,open=()=>false){m.setTransform(1,0,0,1,0,0);for(let g=0;g<go;g++){let run=[],ph=R()*9;const all=[...pts,pts[0]];all.forEach((q,i)=>{const hid=open(...q)||(front[name]||[]).some(f=>inside(f,q));const z=[q[0]+Math.sin(i*.31+ph)*j+rr(-.4,.4),q[1]+Math.cos(i*.27+ph)*j+rr(-.4,.4)];if(hid){if(run.length>2)line(run,col,w,a);run=[]}else run.push(z)});if(run.length>2)line(run,col,w,a)}}
+const mark=(pts,col,w,a)=>line(pts,col,w,a);
+const lerp=(a,b,t)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
+// him first. The eye, because you always start with the eye
+edge(S.eye,'eye','#23a04a',6);loops('pupil','#1f74b8',{r:7,n:3.2,w:2.6,a:.8,where:(X,Y)=>Math.hypot(X-948,Y-1008)<9?0:1});edge(S.pupil,'pupil','#17558f',3);
+edge(S.head,'head','#27608f',4.5);loops('head','#d9ee5a',{r:15,n:1.5,w:3.4});loops('head','#55d65c',{r:13,n:2.4,w:2.8});loops('head','#23b04e',{r:9,n:.9,where:(X,Y)=>.12+lerp(1000,745,X)*.8+lerp(1130,1205,Y)});
+for(let i=0;i<8;i++){const y=1010+i*24,p=[];for(let k=0;k<60;k++)p.push([748+(i%2)*4+k*(1.7+i%3*.25),y+Math.abs(Math.sin(k*.42+i))*9]);mark(p,'#1f9c48',2.6,.6)}
+mark(curve(K([485,440],[465,560],[478,670],[515,745]),false),'#1d6a78',5,.85);loops('mouth','#17663f',{r:5,n:3,w:2.4});edge(S.mouth,'mouth','#1d5c70',3);
+edge(S.fin,'fin','#27608f',4);loops('fin','#d9ee5a',{r:11,n:1.4,w:3});loops('fin','#55d65c',{r:10,n:2,w:2.6});for(let i=0;i<20;i++){const t=i/20;mark([[662+t*88,846+t*88],[652+t*88+rr(-3,3),862+t*88+rr(6,16)]],'#1f9c48',2.4,.7)}
+const skin=[['#f6e25a',14,1.7,3.2],['#f9a63a',15,1.5,2.7],['#f4789c',12,1.0,2.3]];
+for(const n of['body','wing','behind','legA','legB']){edge(S[n],n,'#c23a4c',4.5,.85,2,1.5,(X,Y)=>n=='wing'&&X>712);for(const[col,r,k,w]of skin)loops(n,col,{r:n=='body'?r*1.15:r*.85,n:n=='body'?k*1.25:k,w,a:.72});loops(n,'#e8442e',{r:n=='body'?11:7,n:.75,w:2.2,a:.75,where:(X,Y)=>n=='body'?.05+lerp(1050,1095,X)*.55+lerp(1520,1600,Y)*.7+lerp(1240,1205,Y)*.8+lerp(740,700,X)*.8:.3+lerp(1690,1620,Y)*.4})}
+for(const[n,q]of[['body',11],['wing',4],['behind',4]]){m.setTransform(1,0,0,1,0,0);let g=0;for(let t=0;t<900&&g<q;t++){const X=rr(600,1140),Y=rr(1070,1600);if(inside(n,[X,Y])&&!(front[n]||[]).some(f=>inside(f,[X,Y]))){g++;const p=[],b=rr(2,5);for(let k=0;k<26;k++)p.push([X+Math.cos(k*.9)*b*k/26,Y+Math.sin(k*.9)*b*k/26]);mark(p,'#e2281e',3,.9)}}}
+for(const n of['boneA','boneB']){edge(S[n],n,'#1f74b8',5);loops(n,'#5aa9de',{r:6,n:.5,w:2,where:(X,Y)=>Y>(n=='boneA'?1835:1868)?1:.04})}
+// then what he's looking at
+edge(S.cuff,'cuff','#1d4f86',5);loops('cuff','#57b4d8',{r:18,n:1.5,w:3.2});loops('cuff','#2c6fc0',{r:15,n:1.5,w:2.6});loops('cuff','#3a3a9a',{r:11,n:.8,where:(X,Y)=>.1+lerp(480,650,Y)});for(let i=0;i<26;i++){const y=150+i*19;mark([[226-Math.abs(i-13)*1.2,y],[212-Math.abs(i-13)*1.2,y+15],[228-Math.abs(i-13)*1.2,y+17]],'#26337f',3,.7)}
+const all=[['#f6e25a',17,1.1,3.2],['#f9a63a',16,.9,2.7],['#f4789c',16,1.5,2.7],['#b06ad8',14,1.05,2.5],['#4fc3b0',13,.45,2.4]];
+for(const[n,k]of[['ring',.6],['middle',.68],['palm',1.15],['index',.72],['thumb',.75]]){edge(S[n],n,'#7a2f86',5,.85,2,1.5,(X,Y)=>n=='thumb'?X<440:n=='index'?X<640&&Y>238:n=='palm'?(X>560&&Y<300)||(X>420&&Y>300):false);for(const[col,r,q,w]of all)loops(n,col,{r:r*k,n:n=='palm'?q*1.5:q,w,a:.72});loops(n,'#8a2fa8',{r:9*k+2,n:.8,w:2.3,where:(X,Y)=>n=='palm'?.06+lerp(520,660,Y)*.9+lerp(330,260,X)*.6:n=='ring'?1.1:n=='middle'?.8:n=='thumb'?.06+lerp(640,720,Y-(X-600)*.4)*.9:.08+lerp(0,1,(X-(560+Y*.38))<-30?1:0)*.6})}
+mark(curve([[770,664],[790,668],[808,682],[806,700]],false),'#7a2f86',3,.8);// a nail
+mark(curve([[742,704],[762,706],[778,722],[768,740]],false),'#7a2f86',3,.8);
+mark(curve([[684,330],[700,326],[716,332]],false),'#7a2f86',3,.6);mark(curve([[688,342],[704,338],[722,346]],false),'#7a2f86',3,.6);mark(curve([[600,590],[614,574],[632,570]],false),'#7a2f86',3,.6);
+edge(S.pen,'pen','#2a2440',4,.85,2,.6);loops('pen','#8c1d4f',{r:9,n:2.6,w:2.6,a:.8,where:(X,Y)=>Y<790?1:0});loops('pen','#c03aa0',{r:7,n:1.2,w:2.2,where:(X,Y)=>Y<790?1:0});for(let i=0;i<9;i++)mark([[822+i*4.4,806+i*.4],[846+i*.4,868]],'#2a2440',2,.8);
+// and then his crown, as far as she's got
+{const w=(X,Y)=>X>846+Math.sin(Y*.09)*9?1:0;const cr=S.crown;m.setTransform(1,0,0,1,0,0);
+ line(straight(K([385,412],[350,290],[330,175],[435,250],[483,152]),false),'#8d8a93',2.2,.75);line(straight(K([385,413],[500,408],[528,405]),false),'#8d8a93',2.2,.75);
+ loops('crown','#d8418f',{r:11,n:1.7,w:3,where:w});loops('crown','#a3123f',{r:10,n:2.5,w:2.8,a:.8,where:w});loops('crown','#7b2a9c',{r:9,n:.7,w:2.4,where:(X,Y)=>w(X,Y)*(.2+Math.abs(Math.sin(X*.035)))});
+ const e=[];cr.forEach(q=>{if(q[0]>868&&!inside('pen',q))e.push(q)});for(let g=0;g<2;g++)line(e.map(q=>[q[0]+rr(-1.3,1.3),q[1]+rr(-1.3,1.3)]),'#4a1238',5,.85);
+ for(const[a,b]of[[[663,118],[745,215]]]){const p=K(a,b);for(let g=0;g<3;g++)line(straight([[p[0][0]+4,p[0][1]-3-g*2],[p[1][0]+5,p[1][1]-5-g*2]],false),'#1f74b8',4,.8)}}
+// the writing
+const Q=(ox,oy,k,strokes,col,w)=>{for(const st of strokes)line(curve(st.map(([a,b])=>[ox+a*k+rr(-.8,.8),oy+b*k+rr(-.8,.8)]),false,12),col,w,.9)};
+const A={F:[[[2,0],[0,50],[1,100]],[[0,2],[30,0],[56,-3]],[[1,46],[24,45],[44,43]]],o:[[[26,46],[6,58],[4,84],[22,99],[42,86],[42,60],[26,46]]],r:[[[4,46],[6,72],[5,100]],[[6,66],[18,50],[36,48]]],P:[[[4,2],[2,50],[3,102]],[[2,6],[34,-2],[56,16],[44,42],[4,54]]],i:[[[6,48],[5,76],[8,100]],[[7,26],[8,29]]],x:[[[2,48],[20,74],[40,100]],[[40,46],[20,74],[0,100]]],e:[[[6,74],[24,72],[42,64],[30,47],[10,54],[3,78],[16,98],[42,92]]],K:[[[4,0],[3,50],[5,102]],[[50,0],[28,28],[6,50]],[[10,46],[30,72],[54,100]]],h:[[[4,-4],[4,50],[5,100]],[[5,70],[18,50],[34,54],[36,76],[37,100]]],a:[[[40,54],[20,46],[4,68],[10,96],[28,94],[40,72]],[[41,50],[40,80],[46,100]]],f:[[[36,2],[18,8],[14,44],[13,102]],[[0,44],[30,42]]],m:[[[4,48],[5,100]],[[5,66],[16,48],[26,58],[27,100]],[[27,66],[40,48],[50,60],[52,100]]],2:[[[2,20],[18,0],[38,12],[32,44],[2,98],[44,96]]],0:[[[24,0],[4,30],[6,78],[24,100],[42,74],[42,26],[24,0]]],6:[[[36,2],[10,34],[4,76],[22,100],[40,82],[30,58],[8,70]]]};
+const say=(t,ox,oy,k,col,w)=>{for(const ch of t){if(ch==' '){ox+=38*k;continue}Q(ox,oy+rr(-3,3),k,A[ch],col,w);ox+=({i:22,m:68,F:62,P:68,K:64,r:42}[ch]||56)*k}};
+const heart=(X,Y,k,col)=>{line(curve([[0,10],[-9,-4],[-20,-6],[-24,8],[-14,24],[2,40],[16,22],[24,6],[18,-8],[7,-5],[0,10]].map(([a,b])=>[X+a*k,Y+b*k]),false),col,4,.9)};
+say('For Pixie',92,1290,1.12,'#2a2440',6);heart(150,1500,1,'#c8366f');heart(232,1528,.72,'#c8366f');heart(300,1492,.85,'#c8366f');
+say('from Kehai',92,1790,.62,'#2a2440',4.2);say('2026',92,1880,.52,'#2a2440',3.8);
+// now draw it
+const total=L.reduce((n,l)=>n+l.pts.length,0);let li=0,pi=0,done=false,raf;
+x.fillStyle='#f4f2ec';x.fillRect(0,0,W,H);for(let i=0;i<9000;i++){x.fillStyle=R()<.5?'#00000007':'#ffffff30';x.fillRect(R()*W,R()*H,rr(1,4),1)}
+x.lineCap=x.lineJoin='round';x.globalCompositeOperation='multiply';
+function run(n){n=Math.ceil(n);while(n>0&&li<L.length){const l=L[li],e=Math.min(l.pts.length-1,pi+Math.max(1,n));x.strokeStyle=l.col;x.lineWidth=l.w;x.globalAlpha=l.a;x.beginPath();x.moveTo(...l.pts[pi]);for(let i=pi+1;i<=e;i++)x.lineTo(...l.pts[i]);x.stroke();n-=e-pi+1;pi=e;if(e>=l.pts.length-1){li++;pi=0}}if(li>=L.length&&!done){done=true;document.getElementById('t').classList.add('on')}}
+const SEC=210;let last=0;function tick(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;run(total/SEC*dt);if(!done)raf=requestAnimationFrame(tick)}
+window.pic={total,lines:L.length,finish(){cancelAnimationFrame(raf);run(1e9)}};
+let taps=0;c.addEventListener('dblclick',()=>pic.finish());
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)pic.finish();else raf=requestAnimationFrame(tick);
+</script>
+</body>
+</html>
