@@ -111,6 +111,13 @@ function kekrok(t,x=ROCK[0],vol=1,hi=1){const v=voice(pan(x));v.gain.value=1;for
 function plop(x,y){ring(x,y,1.5);if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),v=voice(pan(x));o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(720,t+.09);v.gain.setValueAtTime(.12*near({y}),t);v.gain.exponentialRampToValueAtTime(.0005,t+.13);o.connect(v);o.start(t);o.stop(t+.16)}
 function owl(t){const v=voice(-.55);v.gain.value=1;for(const[d,h,l]of[[0,330,.16],[.3,330,.16],[.58,345,.2],[1.0,320,.62]]){const o=ac.createOscillator(),w=ac.createGain();o.frequency.setValueAtTime(h,t+d);if(l>.5)o.frequency.linearRampToValueAtTime(h*.74,t+d+l);w.gain.setValueAtTime(0,t+d);w.gain.linearRampToValueAtTime(.045,t+d+.05);w.gain.linearRampToValueAtTime(0,t+d+l);o.connect(w);w.connect(v);o.start(t+d);o.stop(t+d+l+.05)}}
 
+// Kham sat here six minutes and said it wanted more rustling. He'd know.
+let nz,windAt=20,lapAt=7,rusAt=0;const any=(a,b)=>a+Math.random()*(b-a);
+function hiss(t,l,hz,q,peak,x,at=.3){if(!nz){nz=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const n=ac.createBufferSource(),f=ac.createBiquadFilter(),v=voice(pan(x));n.buffer=nz;n.loop=true;f.type='bandpass';f.frequency.value=hz;f.Q.value=q;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(peak,t+l*at);v.gain.linearRampToValueAtTime(0,t+l);n.connect(f).connect(v);n.start(t,Math.random()*2);n.stop(t+l+.05);return f}
+function breeze(t){const l=any(4.5,8),x=any(250,1350),f=hiss(t,l,650,.7,.075,x,.42);f.frequency.linearRampToValueAtTime(1500,t+l*.42);f.frequency.linearRampToValueAtTime(600,t+l);for(let i=0,n=any(9,20);i<n;i++){const u=(Math.random()+Math.random())/2;hiss(t+l*u,any(.03,.11),any(2400,4600),1.4,any(.012,.045),x+any(-260,260),.2)}}
+function lap(t){const x=any(350,1250);for(let i=0,n=1+Math.random()*3|0;i<n;i++){const T=t+i*any(.13,.3),h=any(420,760),o=ac.createOscillator(),v=voice(pan(x));o.frequency.setValueAtTime(h,T);o.frequency.exponentialRampToValueAtTime(h*1.5,T+.06);v.gain.setValueAtTime(0,T);v.gain.linearRampToValueAtTime(any(.02,.045),T+.008);v.gain.exponentialRampToValueAtTime(.0003,T+.09);o.connect(v);o.start(T);o.stop(T+.1)}hiss(t,any(.5,1.1),330,.8,.16,x,.35)}
+
 // ---------- you ----------
 let on=true,bx=800,by=1120,tx=800,ty=1120,dark=0,quiet=0,offAt=-99,offX=0,offY=0,onFor=0,T=0,last=0,moved=0,shy=0;
 let rockUp=0,rockWas=false,rockGone=0,rockSac=0,rockNext=0,post=0,postWas=false,postGone=0,owlAt=95,met=null,metAt=226,pos=null,said={};
@@ -120,7 +127,7 @@ let lock=null;const awake=async()=>{try{if(!on&&navigator.wakeLock)lock=await na
 function hush(x,y,big){shy=Math.max(shy,big?9:4.5);for(const f of F){const d=Math.hypot(f.x-x,(f.y-y)*1.3),far=d/900;f.hush=Math.max(f.hush,(big?9:4)+Math.random()*3-far*2+far*0)}quiet=Math.max(0,quiet-(big?60:14))}
 function torch(){sound();if(ac&&ac.state!=='running')ac.resume();on=!on;$('t').classList.toggle('off',!on);$('t').setAttribute('aria-pressed',on);$('ray').style.opacity=on?1:0;document.body.classList.toggle('dark',!on);
  if(!on){offAt=T;offX=bx;offY=by;dark=0;once('off','Give it a minute.',6);awake()}
- else{onFor=0;hush(bx,by,true);quiet=0;owlAt=95;metAt=226;if(rockWas){rockWas=false;rockUp=0;rockGone=1;plop(ROCK[0]-120,1258)}if(postWas){postWas=false;post=0;postGone=1}try{lock&&lock.release()}catch(_){}}}
+ else{onFor=0;hush(bx,by,true);quiet=0;windAt=20;lapAt=7;owlAt=95;metAt=226;if(rockWas){rockWas=false;rockUp=0;rockGone=1;plop(ROCK[0]-120,1258)}if(postWas){postWas=false;post=0;postGone=1}try{lock&&lock.release()}catch(_){}}}
 $('t').onclick=e=>{e.stopPropagation();torch()};
 const at=e=>{const d=cv.width/innerWidth;return[(e.clientX*d-ox)/k,(e.clientY*d-oy)/k]};
 cv.addEventListener('pointerdown',e=>{sound();if(ac&&ac.state!=='running')ac.resume();[tx,ty]=at(e);if(!on){hush(tx,ty,false);ring(tx,Math.max(HZ+20,Math.min(1300,ty)),.7);if(said.shh!==2){said.shh=(said.shh||0)+1;if(quiet>4||dark>12)say('Shh.',2.2)}}});
@@ -141,6 +148,7 @@ function step(dt){
  for(const r of rings)r.t+=dt;while(rings.length&&rings[0].t>5)rings.shift();
  // he was never a post
  if(!on&&!postGone&&quiet>128){postWas=true;post=Math.min(1,post+dt/3.4)}else if(quiet<100&&!on)post=Math.max(0,post-dt/2);if(postGone&&!on&&quiet>105)postGone=0;
+ if(!on&&ac&&ac.state==='running'){const t=ac.currentTime+.05;if(quiet>windAt){windAt=quiet+any(16,38);breeze(t)}if(quiet>lapAt){lapAt=quiet+any(5,15);lap(t)}if(pos&&shy<=0&&T>rusAt){rusAt=T+any(.18,.5);hiss(t,any(.05,.14),any(1500,3200),1.1,any(.03,.075),pos.x,.25)}}
  if(!on&&quiet>owlAt){owlAt=quiet+110+Math.random()*60;if(ac&&ac.state==='running')owl(ac.currentTime+.05)}
  if(!on&&!pos&&quiet>172&&!said.pos){said.pos=1;pos={x:1330}}if(pos){if(!on)pos.x-=dt*(shy>0?0:27);if(pos.x<250||on)pos=null}
  if(!on&&quiet>metAt){metAt=quiet+80+Math.random()*90;met={x:rr(560,980),y:rr(120,330),a:rr(.35,.8)*(R()<.5?1:-1),t:0}}if(met&&(met.t+=dt)>1.5)met=null;
