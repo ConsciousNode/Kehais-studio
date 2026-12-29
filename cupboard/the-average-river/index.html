@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The average river</title>
+<meta name="description" content="One of these has got water in it.">
+<meta property="og:title" content="The average river"><meta property="og:description" content="One of these has got water in it.">
+<meta property="og:image" content="https://consciousnodesoftworks.neocities.org/cupboard/the-average-river/river.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%23123a2d%22/%3E%3Cpath d=%22M32 0C60 14 4 26 32 34S6 52 32 64%22 fill=%22none%22 stroke=%22%23bfe9ee%22 stroke-width=%2210%22/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Patrick Hand";src:url(/cupboard/patrick-hand.woff2) format("woff2"),url(../patrick-hand.woff2) format("woff2")}
+html,body{margin:0;height:100%;overflow:hidden;background:#123a2d;color:#fff3e2;font-family:"Patrick Hand",ui-rounded,"Comic Sans MS",cursive}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+#say{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));padding:0 26px;text-align:center;font-size:clamp(1.35rem,5.4vw,1.8rem);line-height:1.3;pointer-events:none;transition:opacity 1.6s;opacity:0}
+#say span{background:#0d2a21e6;border-radius:14px;padding:.16em .55em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#say.on{opacity:1}
+#yr{position:fixed;top:max(14px,env(safe-area-inset-top));left:18px;font-size:1.15rem;opacity:.85;pointer-events:none}
+.b{position:fixed;top:max(8px,env(safe-area-inset-top));right:12px;display:flex;gap:8px}
+.b>*{font:inherit;font-size:1.1rem;color:#fff3e2;background:#0d2a21cc;border:2px solid #fff3e255;border-radius:14px;padding:.35em .8em;min-height:44px;box-sizing:border-box;text-decoration:none;cursor:pointer}
+.b>*:focus-visible{outline:3px solid #f2a0c0}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A river from above, wandering about in a green valley. It never stops moving. Everywhere it's ever been is left behind it in pink and green and cream, with small lakes where it's cut its own corners off. Down the middle there's a dotted line, nearly straight, which is the average of all of it. The dotted line is dry."></canvas>
+<div id="yr"></div>
+<div class="b"><button id="snd" aria-pressed="false">Sound</button><a href="/cupboard/">Cupboard</a></div>
+<div id="say" aria-live="polite"></div>
+<script>
+// A river moves sideways because the water goes faster round the outside of a bend. How it does it here is Howard and Knutson, 1984:
+// each bit gets pushed by how bent it is, and by how bent everything upstream of it was, less and less the further back you go.
+// The colours are for Harold Fisk, who drew everywhere the Mississippi had ever been, in 1944.
+const cv=document.getElementById('c'),g=cv.getContext('2d'),land=document.createElement('canvas'),l=land.getContext('2d');
+let W,H,D,mid,P=[],avg=null,seen=0,year=0,lakes=[],finger=null,pull=0,cuts=0,last=0,ep=0;
+const LAND='#123a2d',OLD=['#2f7355','#d98aa8','#7fae8a','#efdcbc','#4b8f77','#b8618a','#a9c79a','#e8b9c4','#3a7f68','#d9a86c'];
+let sd=+(new URLSearchParams(location.search).get('seed')||(Math.random()*1e9|0));const R=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+let RW,DS,PAD;                                                // how wide, how far apart, and how much of it's off the page
+function start(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;for(const c of[cv,land]){c.width=W*D;c.height=H*D}g.setTransform(D,0,0,D,0,0);l.setTransform(D,0,0,D,0,0);g.lineJoin=g.lineCap=l.lineJoin=l.lineCap='round';
+ l.fillStyle=LAND;l.fillRect(0,0,W,H);RW=Math.max(10,Math.min(17,Math.min(W,H)*.03));DS=RW*.42;PAD=RW*14;mid=W/2;P=[];lakes=[];avg=null;sx=null;seen=0;year=0;cuts=0;ep=0;
+ // it doesn't start straight. Nothing does
+ const a=Array.from({length:7},()=>[R()*7,(.5+R())*RW*.5,PAD*(.5+R()*1.3)]);for(let y=-PAD;y<=H+PAD;y+=DS){let x=mid;for(const[p,m,w]of a)x+=Math.sin(y/w*2+p)*m*Math.max(0,Math.min(1,(H+PAD*.6-y)/PAD));P.push([x,y])}
+ // some of the ground's harder than the rest of it, and there's always something going on upstream
+ HARD=Array.from({length:9},()=>[(R()*2-1)/(RW*5),(R()*2-1)/(RW*5),R()*7]);UP=Array.from({length:5},()=>[R()*7,.0009+R()*.0042,.35+R()*.65]);
+ warm=3600}
+let warm=0;
+let HARD,UP;const hard=(x,y)=>{let v=0;for(const[a,b,p]of HARD)v+=Math.sin(x*a*6+y*b*6+p);return Math.max(.35,Math.min(1.75,1+v*.3))};
+function resample(p){const o=[p[0]];let c=0;for(let i=1;i<p.length;i++){let[a,b]=p[i-1],[x,y]=p[i],d=Math.hypot(x-a,y-b);while(c+d>=DS){const t=(DS-c)/d;a+=(x-a)*t;b+=(y-b)*t;o.push([a,b]);d=Math.hypot(x-a,y-b);c=0}c+=d}o.push(p[p.length-1]);return o}
+function step(){const n=P.length,C=new Float32Array(n),T=[];for(let i=0;i<n;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;T.push([(b[0]-a[0])/d,(b[1]-a[1])/d])}
+ for(let i=1;i<n-1;i++){const a=T[i-1],b=T[i+1];C[i]=Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1])/(2*DS)*RW}
+ const al=.42/RW*DS,K=Math.min(90,Math.ceil(5/al)),e=[];let es=0;for(let k=0;k<K;k++){e.push(Math.exp(-al*k));es+=e[k]}
+ const Q=P.map(q=>q.slice()),wall=Math.min(W*.5-RW*1.1,H*.42);
+ for(let i=2;i<n-2;i++){let s=0;for(let k=0;k<K&&i-k>=0;k++)s+=C[i-k]*e[k];let r=(-C[i]+2.5*s/es)*1.15;r=Math.max(-.34*DS,Math.min(.34*DS,r*DS*.62*hard(P[i][0],P[i][1])));
+  let dx=r*T[i][1],dy=-r*T[i][0];const off=(P[i][0]-mid)/wall;if(off*dx>0)dx*=Math.max(-.2,1-Math.abs(off)**4);        // the sides of the valley
+  if(finger){const x=P[i][0]-finger[0],y=P[i][1]-finger[1],d=Math.hypot(x,y),m=RW*4.6;if(d<m){const f=(1-d/m)*DS*.8;dx+=(x/(d||1)+(d<2?1:0))*f;dy+=y/(d||1)*f}}
+  if(P[i][1]<-PAD*.35){let u=0;for(const[p,w,a]of UP)u+=Math.sin(year*w/4*3.2+p+P[i][1]/RW*.35)*a;dx+=(mid+u*RW*1.9-P[i][0])*.035}
+  const end=Math.min(1,(P[i][1]+PAD)/(PAD*.8),(H+PAD-P[i][1])/(PAD*.8));Q[i][0]+=dx*Math.max(0,end);Q[i][1]+=dy*Math.max(0,end)}
+ for(let i=1;i<n-1;i++)for(const k of[0,1])Q[i][k]+=((Q[i-1][k]+Q[i+1][k])/2-Q[i][k])*.045;
+ P=resample(Q);
+ // when it meets itself it takes the short way, and leaves a lake
+ const near=RW*1.12,skip=Math.ceil(RW*4/DS),cell=new Map(),key=(x,y)=>(x/near|0)*4096+(y/near|0);for(let i=0;i<P.length;i++){const kx=P[i][0]/near|0,ky=P[i][1]/near|0;let hit=-1;for(let a=-1;a<2&&hit<0;a++)for(let b=-1;b<2&&hit<0;b++)for(const j of cell.get((kx+a)*4096+ky+b)||[])if(i-j>skip&&Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1])<near){hit=j;break}
+  if(hit>=0){const loop=P.slice(hit+2,i-1);if(loop.length>6){lakes.push({p:loop,t:year});cuts++;plop()}P=resample([...P.slice(0,hit+1),...P.slice(i)]);break}const k=key(P[i][0],P[i][1]);cell.has(k)?cell.get(k).push(i):cell.set(k,[i])}
+ year+=4}
+function trace(c,p){c.beginPath();c.moveTo(...p[0]);for(let i=1;i<p.length-1;i++)c.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);c.lineTo(...p[p.length-1])}
+function rope(c,p,w,col,a=1){trace(c,p);c.lineWidth=w;c.strokeStyle=col;c.globalAlpha=a;c.stroke();c.globalAlpha=1}
+// the average: at each height down the page, everywhere there's ever been water, added up and shared out
+let sx,sn;function mean(){const b=RW*2.2,m=Math.ceil(H/b)+3;if(!sx||sx.length!=m){sx=new Float64Array(m);sn=new Float64Array(m)}for(const q of P){const r=Math.round(q[1]/b)+1;if(r>=0&&r<m){sx[r]+=q[0];sn[r]++}}seen++;const at=r=>sn[r]?sx[r]/sn[r]:mid;
+ avg=[];for(let r=0;r<m;r++){let v=0,w=0;for(let d=-3;d<4;d++)if(r+d>=0&&r+d<m){const k=4-Math.abs(d);v+=at(r+d)*k;w+=k}avg.push([v/w,(r-1)*b])}}
+function lay(){const c=OLD[(ep/26|0)%OLD.length],f=ep%26;rope(l,P,RW*1.18,'#0d2a21',.32);rope(l,P,RW*.98,c,.5);if(f==25)rope(l,P,RW*1.02,'#0d2a21',.25);ep++}
+function fade(){l.globalAlpha=.075;l.fillStyle=LAND;l.fillRect(0,0,W,H);l.globalAlpha=1}
+const mixw=t=>{const a=[150,205,212],b=[52,104,84];return`rgb(${a.map((v,i)=>v+(b[i]-v)*t|0)})`};
+function draw(t){g.drawImage(land,0,0,W,H);
+ lakes=lakes.filter(k=>{const a=(year-k.t)/2600;if(a>=1){rope(l,k.p,RW*.6,'#34684f',.55);return false}rope(g,k.p,RW*(.95-.35*a),'#0d2a21',.45*(1-a));rope(g,k.p,RW*(.78-.4*a),mixw(a),1-a*.5);return true});
+ rope(g,P,RW*1.32,'#0b241c',.75);rope(g,P,RW,'#a9dfe6');rope(g,P,RW*.5,'#cdf1f2',.55);
+ g.setLineDash([RW*.8,RW*3.4,RW*.3,RW*2.1]);g.lineDashOffset=-t*RW*2.1;rope(g,P,RW*.13,'#fff',.8);g.setLineDash([RW*.4,RW*4.7]);g.lineDashOffset=-t*RW*2.9;g.save();g.translate(RW*.2,0);rope(g,P,RW*.1,'#fff',.6);g.restore();g.setLineDash([]);
+ if(avg&&show>0){const a=Math.min(1,show);rope(g,avg,RW*.62,'#0b241c',.55*a);g.setLineDash([RW*.72,RW*.62]);g.lineCap='butt';rope(g,avg,RW*.3,'#fff3e2',a);g.lineCap='round';g.setLineDash([]);
+  if(wob>0){rope(g,avg,RW*1.1,'#fff3e2',wob*.35)}}
+ if(finger&&pull>0){g.globalAlpha=.9;g.fillStyle='#8b8794';g.beginPath();g.ellipse(finger[0],finger[1],RW*1.9*pull,RW*1.6*pull,.2,0,7);g.fill();g.fillStyle='#a5a2ae';g.beginPath();g.ellipse(finger[0]-RW*.4,finger[1]-RW*.45,RW*1.2*pull,RW*.8*pull,.2,0,7);g.fill();g.globalAlpha=1}}
+// what it says
+let show=0,wob=0,q=[],now=0,said=0;const say=document.getElementById('say'),yr=document.getElementById('yr');
+const LINES=[[1.5,6,'This is a river.'],[9,7,'It never stops moving. All those colours are where it used to be.'],[18.5,7,'It’s never once been the same shape twice. It’s been a river the whole time.'],[28,6.5,'The dotted line’s the average.'],[36,7,'It’s where the river is, if you add up everywhere it’s ever been and share it out.'],[45,6,'It’s very nearly straight. It’s got no lakes. It’s a very good river.'],[54,7,'The real one goes across it sometimes, on its way to somewhere else.'],[64,12,'The ideal river has never had water in it.'],[78,8,'(Kham and Kehai)'],[92,8,'You can put a rock in, if you like. Hold your finger down.']];
+const DRY=['Dry.','Still dry.','That’s the average. You can’t get your feet wet in that.','Nobody’s ever fallen in it, either.','No fish.','It’s on all the maps.','Dry as anything.'],WET=['Splash.','That’s the one.','Cold!','Mind your sleeve.'],LAKE=['That used to be a bend.','It cut its own corner off, and left that.'],WAS=['It was here, a while back.','You’d have been in up to your knees, once.'];
+let tn={},busy=0;function tell(s,d){say.innerHTML='';const e=document.createElement('span');e.textContent=s;say.append(e);say.classList.add('on');busy=now+d}
+const pick=(n,a)=>a[(tn[n]=(tn[n]??-1)+1)%a.length],near=(p,x,y)=>p.reduce((m,q)=>Math.min(m,Math.hypot(q[0]-x,q[1]-y)),1e9);
+let down=null;cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(down&&finger)finger=[e.clientX,e.clientY]});
+const up=e=>{if(!down)return;const quick=performance.now()-down.t<260;if(quick&&e.type=='pointerup'){const{x,y}=down,L=Math.min(...lakes.map(k=>near(k.p,x,y)),1e9);
+ if(near(P,x,y)<RW*1.1){tell(pick('w',WET),2.6);plop()}else if(avg&&show>.5&&near(avg,x,y)<RW*2.2){tell(pick('d',DRY),3.6);wob=1}else if(L<RW*1.2)tell(pick('l',LAKE),3.4);else{const d=l.getImageData(x*D|0,y*D|0,1,1).data;if(Math.abs(d[0]-18)+Math.abs(d[1]-58)+Math.abs(d[2]-45)>40)tell(pick('o',WAS),3.4)}}
+ down=null;finger=null;pull=0};for(const k of['pointerup','pointercancel'])cv.addEventListener(k,up);
+// water
+let ac,out,on=false;function plop(){if(!on)return;const t=ac.currentTime,o=ac.createOscillator(),v=ac.createGain();o.frequency.setValueAtTime(320+R()*160,t);o.frequency.exponentialRampToValueAtTime(820+R()*300,t+.09);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.09,t+.012);v.gain.exponentialRampToValueAtTime(.0004,t+.24);o.connect(v).connect(out);o.start(t);o.stop(t+.26)}
+document.getElementById('snd').onclick=e=>{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.gain.value=0;out.connect(ac.destination);const n=ac.sampleRate*6,b=ac.createBuffer(2,n,ac.sampleRate);for(const ch of[0,1]){const d=b.getChannelData(ch);let s=0;for(let i=0;i<n;i++){s=s*.985+(Math.random()*2-1)*.12;d[i]=s}const f=ac.sampleRate*.4|0;for(let i=0;i<f;i++)d[i]=d[i]*(i/f)+d[n-f+i]*(1-i/f)}
+  for(const[f,q,v,m]of[[420,.7,.5,.13],[900,1.4,.28,.31],[1700,2.2,.12,.47]]){const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),a=ac.createGain(),o=ac.createOscillator(),om=ac.createGain();s.buffer=b;s.loop=true;s.loopEnd=5.6;s.playbackRate.value=.9+m*.4;bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;a.gain.value=v;o.frequency.value=m;om.gain.value=f*.22;o.connect(om).connect(bp.frequency);s.connect(bp).connect(a).connect(out);s.start();o.start()}}
+ on=!on;ac.resume();out.gain.setTargetAtTime(on?.5:0,ac.currentTime,.5);e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.textContent=on?'Sound off':'Sound'};
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():on&&ac.resume()});
+let acc=0,k=0;function go(dt){if(warm>0){const t=performance.now();do{step();if(warm%3==0)lay();if(warm%150==0)fade();if(warm%5==0)mean();warm--}while(warm>0&&performance.now()-t<11);yr.textContent=`Year ${(Math.round(year/20)*20).toLocaleString()}`;return}
+ now+=dt;acc+=dt*30;if(finger||down&&performance.now()-down.t>=260){if(!finger)finger=[down.x,down.y];pull=Math.min(1,pull+dt*4)}
+ let c=0;while(acc>=1&&c<4){acc--;c++;step();k++;if(k%3==0)lay();if(k%150==0)fade();if(k%5==0)mean()}if(acc>4)acc=0;
+ if(now>27)show=Math.min(1,show+dt*.35);wob=Math.max(0,wob-dt*.8);yr.textContent=`Year ${(Math.round(year/20)*20).toLocaleString()}`;
+ const n=LINES[said];if(n&&now>=n[0]&&now>busy){tell(n[2],n[1]);said++}else if(now>busy)say.classList.remove('on')}
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;go(dt);draw(now);requestAnimationFrame(frame)}
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(Math.abs(innerWidth-W)>40||Math.abs(innerHeight-H)>140)start()},250)});
+start();window.river={skip(s){while(warm>0)go(0);for(let i=0;i<s*30;i++)go(1/30)},get info(){return{year,cuts,n:P.length,lakes:lakes.length,straight:avg&&(avg.reduce((a,q)=>Math.max(a,q[0]),-1e9)-avg.reduce((a,q)=>Math.min(a,q[0]),1e9)),wide:Math.max(...P.map(q=>q[0]))-Math.min(...P.map(q=>q[0]))}},at:n=>P[n]};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
