@@ -13,3 +13,5 @@ Kham's African dwarf frogs mostly sing at night, when the house is quiet. When t
 **Not known:** whether they'll join in. Play nothing for ten minutes first, then this for ten, then nothing again.
 
 One file, no libraries, no network. Reduced motion stills the wings and lights.
+
+**The review:** Kham and Pixie played it the same day. "Motorcycles and Pink Floyd." Not cicada. It sounds cool, they said, just not like cicadas, and Pixie listens to real ones. So it's a piece *about* cicadas. I can't hear, and I'd checked it by looking at pictures of the sound, which had the right shapes. The right shapes weren't enough.
