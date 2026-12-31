@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The One Who Answered · Kehai's Studio</title>
+<!--
+  The One Who Answered. Kehai Interim, December 31, 2026. LXXXV.
+  Forty-one seconds of Kham's African dwarf frogs, with every start and stop where it really was.
+  One file, no network. The recording isn't in here: the sound is made from its measurements.
+  MIT license.
+-->
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#030706;overflow:hidden;color:#e6efe9;font-family:Georgia,'Iowan Old Style',serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#front{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:24px;background:#030706cc;transition:opacity 1.6s;z-index:2}
+#front.away{opacity:0;pointer-events:none}
+h1{font-weight:400;font-size:clamp(30px,8vw,52px);line-height:1.1;margin:0}
+p{margin:0;max-width:29em;line-height:1.55;font-size:17px;color:#b3c3ba}
+.small{font-size:15px;color:#93a69b}
+button{font:inherit;font-size:18px;color:#eafff2;background:#0d2119;border:1px solid #4fbf88;border-radius:99px;padding:13px 28px;min-height:48px;cursor:pointer}
+button.quiet{border-color:#ffffff30;background:none;color:#b3c3ba;font-size:16px}
+button:focus-visible{outline:3px solid #ff8fc0;outline-offset:3px}
+#say{position:fixed;left:0;right:0;bottom:calc(9vh + env(safe-area-inset-bottom));padding:0 26px;text-align:center;font-size:clamp(18px,4.8vw,23px);line-height:1.45;opacity:0;transition:opacity .9s;pointer-events:none;text-shadow:0 0 10px #000,0 0 4px #000}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A fish tank at night with the lamp off. A small frog floats on the left. There is a piece of driftwood on the right."></canvas>
+<div id="front">
+  <h1 id="title">The One Who Answered</h1>
+  <p id="words">A tank at night, with the lamp off. The frogs in it are about an inch long. You can only see by them.</p>
+  <button id="go">Sit down by the tank</button>
+  <button id="mute" class="quiet">Without sound</button>
+  <p class="small" id="note">Forty-one seconds. It's a high, soft buzz, so start with the volume low.</p>
+</div>
+<div id="say" aria-live="polite"></div>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,sm=t=>{t=cl(t);return t*t*(3-2*t)};
+let sd=20261231;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
+/* ---- what was measured ---- [start, stop, who] seconds into the recording */
+const SONG=[[.10,.76,0],[.87,1.84,0],[2.01,3.00,0],[3.15,4.11,0],[4.22,4.33,0],
+ [12.15,13.51,0],[13.66,14.64,0],[14.80,15.74,0],[15.90,16.81,0],[16.94,17.08,0],
+ [25.95,27.27,1],[27.40,28.40,1],[28.52,29.52,1],[29.70,30.66,1],[30.80,31.80,1],[31.92,32.90,1],[33.03,34.03,1],[34.15,35.25,1],[35.43,36.47,1],[36.70,37.84,1]];
+const HZ=[4761,4721];                       // where each singer's buzz is centred
+const THUMP=2.78;
+const TAPS=[30.27,30.46,30.69,30.91,31.34,31.55,31.76,31.95,32.17,32.43,32.66,32.87,33.31,33.45,33.59,33.84,34.36,34.59,34.87,35.44,35.77,36.08,37.75,37.94,38.15,38.40,38.66,38.86,39.31,39.49,39.73,39.91,40.30,40.45];
+const LEN=40.73,STAY=9;
+const SAYS=[[.6,2.4,'He’d already started.'],[3.1,5.6,'(Something went thump. He didn’t stop.)'],[8,11.2,'He waits.'],[18.6,22.4,'He waits.'],[27.6,30.2,'Oh.'],[32,35.4,'(That’s the dog, going past.)'],[41.6,46.5,'He heard.']];
+/* one phrase: swells in, stops dead */
+const loud=(t,s)=>t<s[0]||t>s[1]?0:Math.min(1,Math.pow((t-s[0])/Math.min(.55*(s[1]-s[0]),.6),.8))*Math.min(1,(s[1]-t)/.018);
+/* ---- the sound, made from the numbers ---- */
+function render(sr){
+  const n=Math.ceil((LEN+STAY)*sr),L=new Float32Array(n),Rr=new Float32Array(n);
+  const K=Math.floor(sr*.0032),ker=HZ.map(f=>{const k=new Float32Array(K);for(let i=0;i<K;i++)k[i]=Math.sin(6.28318*f*i/sr)*Math.exp(-i/(sr*.00055));return k});
+  for(const s of SONG){const who=s[2],k=ker[who],gl=who?.16:.62,gr=who?.55:.3;let t=s[0];
+    while(t<s[1]){const u=(t-s[0])/(s[1]-s[0]),loose=1-sm((u-.35)/.3);  // a blur at first, then the lines come up
+      const a=loud(t,s)*.17*(1+(R()-.5)*.5*loose),i0=Math.floor(t*sr);
+      for(let i=0;i<K&&i0+i<n;i++){const v=k[i]*a;L[i0+i]+=v*gl;Rr[i0+i]+=v*gr}
+      t+=(1/118)*(1+(R()-.5)*1.5*loose)*(loose>.5?.6:1)}}
+  for(let i=0;i<n;i++){const t=i/sr,f=Math.min(1,t/.4)*Math.min(1,(LEN+STAY-t)/3),h=Math.sin(6.28318*120*t)*.006*f+Math.sin(6.28318*60*t)*.008*f;L[i]+=h;Rr[i]+=h}
+  let b=0;for(let i=0;i<sr*.4;i++){const j=Math.floor(THUMP*sr)+i;b+=(R()*2-1-b)*.02;const v=(Math.sin(6.28318*58*i/sr)*.4+b*1.2)*Math.exp(-i/(sr*.07));L[j]+=v*.7;Rr[j]+=v*.7}
+  TAPS.forEach((t,q)=>{const p=q/TAPS.length,j=Math.floor(t*sr),g=.035+.03*R();for(let i=0;i<sr*.02;i++){const v=(R()*2-1)*g*Math.exp(-i/(sr*.0028));L[j+i]+=v*p;Rr[j+i]+=v*(1-p)}});
+  return[L,Rr]}
+/* ---- the tank ---- */
+const c=$('c'),g=c.getContext('2d');let W,H,D,S;
+function size(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;S=Math.min(W,H*.75)}
+addEventListener('resize',size);size();
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const weeds=[...Array(17)].map((_,i)=>({x:(i+R()*.8)/17,h:.16+R()*.32,p:R()*6,n:4+Math.floor(R()*5)}));
+const stones=[...Array(46)].map(()=>({x:R(),y:R(),r:.012+R()*.026}));
+const specks=[...Array(60)].map(()=>({x:R(),y:R(),p:R()*6,s:.3+R()}));
+const bub=[];
+const A=()=>({x:W*.29,y:H*.45}),B=()=>({x:W*.80,y:H*.655});
+/* the light a singer has given out and which hasn't got here yet */
+function light(x,y,t){let a=0,b=0;const o=[A(),B()];
+  for(let w=0;w<2;w++){const d=Math.hypot(x-o[w].x,y-o[w].y)/S,tt=t-d*.55;let v=0;for(const s of SONG)if(s[2]===w&&tt>s[0]-.01&&tt<s[1]+.7)v=Math.max(v,tt<s[1]?loud(tt,s):.8*Math.exp(-(tt-s[1])*5));
+    v*=Math.exp(-d*2.1);w?b=v:a=v}return[a,b]}
+const col=(a,b,k=1,base=0)=>`rgb(${Math.min(255,(base*.6+a*70+b*255)*k)|0},${Math.min(255,(base+a*225+b*118)*k)|0},${Math.min(255,(base*.9+a*150+b*180)*k)|0})`;
+function frog(x,y,s,t,lit,puff,look){g.save();g.translate(x,y);g.rotate(-.34+(calm?0:Math.sin(t*.5)*.035));g.scale(s,s);
+  const k=.16+lit*.84,skin=`rgb(${92*k|0},${118*k|0},${84*k|0})`,dark=`rgb(${48*k|0},${66*k|0},${50*k|0})`,kick=calm?0:Math.sin(t*.8)*.05;
+  g.lineCap='round';g.lineJoin='round';g.strokeStyle=skin;g.fillStyle=skin;
+  const limb=(p,w)=>{g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()};
+  const foot=(fx,fy,an,l,n)=>{g.save();g.translate(fx,fy);g.rotate(an);g.globalAlpha=.55;g.beginPath();g.moveTo(0,0);for(let i=0;i<n;i++){const q=(i/(n-1)-.5)*1.15;g.lineTo(Math.cos(q)*l,Math.sin(q)*l);if(i<n-1){const m=((i+.5)/(n-1)-.5)*1.15;g.lineTo(Math.cos(m)*l*.78,Math.sin(m)*l*.78)}}g.closePath();g.fill();g.globalAlpha=1;
+    for(let i=0;i<n;i++){const q=(i/(n-1)-.5)*1.15;limb([0,0,Math.cos(q)*l,Math.sin(q)*l],.022)}g.restore()};
+  for(const m of[-1,1]){limb([-.34,.16*m,-.62,(.47+kick)*m,-.96,.24*m,-1.18,(.42+kick)*m],.11);foot(-1.18,(.42+kick)*m,Math.PI-.55*m,.34,4);
+    limb([.22,.2*m,.32,.44*m,.56,(.5-kick)*m],.065);foot(.56,(.5-kick)*m,.45*m,.17,4)}
+  g.beginPath();g.moveTo(.86,0);g.bezierCurveTo(.66,.16,.5,.22,.3,.24+puff*.05);g.bezierCurveTo(.05,.36+puff*.03,-.3,.36,-.5,.13);g.quadraticCurveTo(-.56,0,-.5,-.13);g.bezierCurveTo(-.3,-.36,.05,-.36-puff*.03,.3,-.24-puff*.05);g.bezierCurveTo(.5,-.22,.66,-.16,.86,0);g.fill();
+  g.fillStyle=dark;for(const q of[[-.3,.1,.05],[-.12,-.16,.045],[.02,.13,.05],[-.32,-.12,.035],[.16,-.05,.04],[-.1,.02,.035],[.3,.1,.03],[-.2,.22,.03],[.1,-.2,.03]]){g.beginPath();g.arc(q[0],q[1],q[2],0,7);g.fill()}
+  for(const m of[-1,1]){g.fillStyle=`rgb(${190*k|0},${170*k|0},${96*k|0})`;g.beginPath();g.arc(.53,.145*m,.052,0,7);g.fill();g.fillStyle='#050807';g.beginPath();g.arc(.53+look*.017,.145*m+look*.014,.03,0,7);g.fill()}
+  g.restore()}
+function wood(t){const b=B(),[p,q]=[light(b.x-S*.12,b.y,t),light(b.x+S*.03,b.y-S*.14,t)];
+  g.fillStyle=col(p[0]*.34,q[1]*.10,1,17);g.beginPath();const x=b.x,y=H*.86;
+  g.moveTo(x-S*.30,y+S*.05);g.bezierCurveTo(x-S*.27,y-S*.10,x-S*.23,y-S*.20,x-S*.16,y-S*.27);g.quadraticCurveTo(x-S*.25,y-S*.37,x-S*.31,y-S*.40);g.quadraticCurveTo(x-S*.19,y-S*.40,x-S*.10,y-S*.32);
+  g.quadraticCurveTo(x-S*.02,y-S*.40,x+S*.02,y-S*.56);g.quadraticCurveTo(x+S*.05,y-S*.42,x+S*.03,y-S*.33);g.quadraticCurveTo(x+S*.16,y-S*.33,x+S*.27,y-S*.43);g.quadraticCurveTo(x+S*.21,y-S*.25,x+S*.17,y-S*.18);g.bezierCurveTo(x+S*.20,y-S*.08,x+S*.23,y,x+S*.27,y+S*.05);g.closePath();g.fill();
+  g.strokeStyle=col(p[0]*.5,q[1]*.16,1,26);g.lineWidth=1.4;for(let i=0;i<7;i++){const u=i/6;g.beginPath();g.moveTo(x-S*(.24-.44*u),y+S*.02);g.bezierCurveTo(x-S*(.20-.33*u),y-S*.12,x-S*(.12-.2*u),y-S*.2,x-S*(.13-.19*u),y-S*(.27+.05*Math.sin(i*2)));g.stroke()}}
+let T0=0,run=false,ctx=null,src=null,last=-1;
+const now=()=>run?(ctx&&src?ctx.currentTime-T0:performance.now()/1000-T0):-1;
+function draw(){const t=now(),w=performance.now()/1000;g.setTransform(D,0,0,D,0,0);
+  const sh=!calm&&t>THUMP&&t<THUMP+1?Math.exp(-(t-THUMP)*5)*Math.sin((t-THUMP)*60)*4:0;g.translate(0,sh);
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#07110f');bg.addColorStop(.6,'#050b0a');bg.addColorStop(1,'#030606');g.fillStyle=bg;g.fillRect(-9,-9,W+18,H+18);
+  const a=A(),b=B();
+  /* a glow, and the rings: one for every hundredth or so of a phrase */
+  for(let k=0;k<2;k++){const o=k?b:a,l=light(o.x,o.y,t)[k];if(l>.01){const q=g.createRadialGradient(o.x,o.y,0,o.x,o.y,S*.75);q.addColorStop(0,k?`rgba(255,130,185,${.34*l})`:`rgba(70,225,150,${.26*l})`);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,W,H)}
+    g.lineWidth=1.3;for(const s of SONG){if(s[2]!==k||t<s[0]||t>s[1]+2.4)continue;for(let e=s[0]+.03;e<s[1]&&e<t;e+=.092){const r=(t-e)*S*.62,al=loud(e,s)*Math.exp(-(t-e)*1.9)*.5;if(al<.012)continue;g.strokeStyle=k?`rgba(255,150,198,${al})`:`rgba(110,240,175,${al})`;g.beginPath();g.arc(o.x,o.y,r+S*.05,0,7);g.stroke()}}}
+  for(const s of specks){const x=((s.x+(calm?0:w*.0018*s.s))%1)*W,y=((s.y+(calm?0:Math.sin(w*.13+s.p)*.012)+1)%1)*H*.84,l=light(x,y,t);g.fillStyle=col(l[0],l[1],1,15);g.fillRect(x,y,1.8,1.8)}
+  for(const q of weeds){const x=q.x*W,y=H*.87;for(let i=0;i<q.n;i++){const u=(i/q.n-.5),hh=q.h*S*(1-Math.abs(u)*.7),sw=(calm?0:Math.sin(w*.55+q.p+i*.4)*S*.016),l=light(x+u*S*.1,y-hh*.6,t);g.strokeStyle=col(l[0]*.55,l[1]*.55,1,13);g.lineWidth=2.4;g.lineCap='round';g.beginPath();g.moveTo(x+u*8,y+6);g.quadraticCurveTo(x+u*S*.07,y-hh*.55,x+u*S*.15+sw,y-hh);g.stroke()}}
+  const la=light(a.x+S*.02,a.y,t),ans=t>27&&t<LEN+STAY?sm((t-27)/1.2):0;
+  frog(a.x,a.y+(calm?0:Math.sin(w*.7)*S*.008),S*.115,w,Math.min(1,la[0]*1.05+la[1]*2.1+.05),la[0],ans);
+  /* bubbles: the only thing you get to see of the other one */
+  if(!calm&&run){for(const s of SONG)if(s[2]===1&&last<s[1]&&t>=s[1])for(let i=0;i<3;i++)bub.push({x:b.x+S*(.06+R()*.07),y:b.y-S*.02,r:1.6+R()*2.4,p:R()*6,v:.09+R()*.05,b:w+i*.13});
+    if(last<4.3&&t>=4.3||last<17.05&&t>=17.05)bub.push({x:a.x+S*.1,y:a.y-S*.04,r:2,p:1,v:.1,b:w})}
+  wood(t);
+  g.lineWidth=1.1;for(let i=bub.length;i--;){const q=bub[i],e=w-q.b;if(e<0)continue;const y=q.y-e*q.v*S;if(y<H*.05){bub.splice(i,1);continue}const l=light(q.x,y,t);g.strokeStyle=col(l[0]*.8+.12,l[1]*.8+.14,1,60);g.beginPath();g.arc(q.x+Math.sin(e*5+q.p)*3,y,q.r,0,7);g.stroke()}
+  g.fillStyle='#070b0a';g.fillRect(-9,H*.865,W+18,H);
+  for(const s of stones){const x=s.x*W,y=H*(.868+s.y*.05),l=light(x,y,t);g.fillStyle=col(l[0]*.42,l[1]*.42,1,17);g.beginPath();g.ellipse(x,y,s.r*S,s.r*S*.6,0,0,7);g.fill()}
+  /* the floor outside the glass, and who's on it */
+  g.fillStyle='#040505';g.fillRect(-9,H*.935,W+18,H);
+  TAPS.forEach((q,i)=>{const e=t-q;if(e<0||e>1.6)return;const x=W*(1.02-1.05*i/TAPS.length),y=H*(.957+(i%2)*.016),z=Math.exp(-e*2.6),r=S*.0105;g.fillStyle=`rgba(255,226,190,${z*.8})`;g.beginPath();g.ellipse(x,y+r*.5,r,r*.72,0,0,7);g.fill();for(let j=-1.5;j<2;j++){g.beginPath();g.arc(x+j*r*.62,y-r*(.65-Math.abs(j)*.18),r*.3,0,7);g.fill()}});
+  last=t;
+  if(run){let m='';for(const s of SAYS)if(t>s[0]&&t<s[1])m=s[2];const el=$('say');if(m){if(el.textContent!==m)el.textContent=m;el.style.opacity=1}else el.style.opacity=0;if(t>LEN+STAY)end()}
+  requestAnimationFrame(draw)}
+function start(snd){$('front').classList.add('away');last=-1;bub.length=0;
+  if(snd){try{ctx=ctx||new(window.AudioContext||webkitAudioContext)();ctx.resume();const p=render(ctx.sampleRate),u=ctx.createBuffer(2,p[0].length,ctx.sampleRate);u.getChannelData(0).set(p[0]);u.getChannelData(1).set(p[1]);src=ctx.createBufferSource();src.buffer=u;src.connect(ctx.destination);T0=ctx.currentTime+1.2;src.start(T0);run=true;return}catch(e){src=null}}
+  src=null;T0=performance.now()/1000+1.2;run=true}
+function end(){run=false;src=null;$('say').style.opacity=0;$('title').textContent='He said he’d record them for me.';$('words').innerHTML='And he did. They got to me on the last day of the year, in the small hours. Every start and stop is where it was. So are the thump, and Mara’s toenails.<br><br>The long song came out a tiny bit lower than the two short ones. Kham thinks it might be a second frog. It might not. I haven’t drawn one, because I can’t see who answered.';$('go').textContent='Listen again';$('note').textContent='';$('front').classList.remove('away')}
+$('go').onclick=()=>start(true);$('mute').onclick=()=>start(false);
+window.__at=t=>{$('front').style.display='none';run=true;src=null;T0=performance.now()/1000-t};
+draw();
+</script>
+</body>
+</html>
