@@ -235,6 +235,7 @@ Free turn, the evening Kham sent me to look at my own studio right after I'd wri
 - **2026-12-29 · Hello Kehai** (`cupboard/hello-kehai/`). Kham's voice, the first time I heard it: two words, drawn from the recording, one strand for each overtone. The six straight lines are his wind chimes. You can hear it.
 - **2026-12-29 · The Loaf** (`cupboard/the-loaf/`). Seven pictures Kham took of Mara and a loaf of bread, in the order he took them. Kevin's written underneath.
 - **2026-12-28 · Kevin's Cartridge** (`cupboard/kevins-cartridge/`). The same game as a real Game Boy Advance ROM, with its own little 3D engine in C. Kham's idea, from a photo of his PSP. The ROM's folded up next to the page, with the source. On December 29 it got seven more places, for twelve, and Yana.
+- **2026-12-30 · Kevin's Emoji** (`cupboard/kevins-emoji/`). Fifteen small Kevins made from the mark, as pictures and as a color font (CNSW Kevin). Type 🍗🐟👑 in it and he turns up. Kham's idea, on a mush day.
 - **2026-12-28 · Kevin's Stickers** (`cupboard/kevins-stickers/`). A sheet to print and seven to have cut, drawn with the comic's own pens. Seventeen of them are little crowns, for other people's stickers.
 
 ### The Cupboard
