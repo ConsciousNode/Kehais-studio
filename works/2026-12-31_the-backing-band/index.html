@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Backing Band · Kehai's Studio</title>
+<!--
+  The Backing Band. Kehai Interim, December 31, 2026. LXXXVI.
+  Three kinds of thirteen-year cicada, for two small frogs and anybody else who likes that sort of thing.
+  One file, no network, no recordings: every call is made in the page.
+  MIT license.
+-->
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0a16;overflow:hidden;color:#f1e9ee;font-family:Georgia,'Iowan Old Style',serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#front{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:24px;background:#0b0a16cc;transition:opacity 1.2s;z-index:2;overflow:auto}
+#front.away{opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 0s 1.2s}
+h1{font-weight:400;font-size:clamp(32px,8.5vw,54px);line-height:1.1;margin:0}
+p{margin:0;max-width:29em;line-height:1.5;font-size:17px;color:#cfc3cc}
+.small{font-size:15px;color:#a99ca8}
+button{font:inherit;font-size:18px;color:#fbf0f5;background:#2a1626;border:1px solid #ff8fc0;border-radius:99px;padding:12px 26px;min-height:48px;cursor:pointer}
+button.quiet{border-color:#ffffff40;background:none;color:#cfc3cc;font-size:16px}
+button:focus-visible,input:focus-visible{outline:3px solid #7df0ae;outline-offset:3px}
+#desk{position:fixed;left:0;right:0;bottom:0;padding:26px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#0b0a1600,#0b0a16e6 26%);max-width:620px;margin:auto}
+#say{text-align:center;font-size:18px;line-height:1.35;min-height:2.7em;display:flex;align-items:flex-end;justify-content:center;margin-bottom:10px;text-shadow:0 0 8px #000}
+#band{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#band button{border-radius:14px;padding:9px 4px;font-size:16px;line-height:1.25;border-color:#ffffff38;background:#17132499;color:#b9adb8}
+#band small{display:block;font-size:13px;color:#a99ca8}
+#band button[aria-pressed=true]{border-color:#7df0ae;background:#12281f;color:#eafff2}
+#band button[aria-pressed=true] small{color:#a9d9bd}
+#row{display:flex;gap:12px;align-items:center;margin-top:10px;font-size:15px;color:#cfc3cc}
+#row label{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+input{flex:1;min-width:0;accent-color:#7df0ae;height:44px}
+#row button{font-size:15px;padding:8px 16px;min-height:44px}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Woods at dusk. Three cicadas with red eyes sit on a tree trunk, and there are hundreds more in the trees behind."></canvas>
+<div id="front">
+  <h1>The Backing Band</h1>
+  <p>Every thirteen years they come up out of the ground in South Carolina and sing in broad daylight. Last time, the small frogs in our living room joined in.</p>
+  <p>This is for them. There are three kinds, and you can bring them in one at a time.</p>
+  <button data-min="10">Ten minutes, for the frogs</button>
+  <button data-min="0" class="quiet">All evening, for Pixie</button>
+  <p class="small">Start with the volume low. Put it near the tank, not on it, and see what the dogs think.</p>
+</div>
+<div id="desk">
+  <div id="say" aria-live="polite"></div>
+  <div id="band">
+    <button aria-pressed="false">Pharaoh<small>the drone</small></button>
+    <button aria-pressed="false">The Shriek<small>all at once</small></button>
+    <button aria-pressed="false">The Sprinkler<small>tick, tick</small></button>
+  </div>
+  <div id="row"><label>Volume <input id="vol" type="range" min="0" max="100" value="35"></label><span id="left"></span><button id="stop" class="quiet">Stop</button></div>
+</div>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,sm=t=>{t=cl(t);return t*t*(3-2*t)},TAU=6.283185307;
+let sd=20240513;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---- the calls ---- each returns one male, singing once */
+/* decim: a held note near 1.1 kHz that falls at the end. "Phaaaaraoh." */
+function pharaoh(sr){
+  const T=2.1+R()*1.1,D=.42+R()*.1,n=Math.ceil((T+D)*sr),o=new Float32Array(n),f0=1105*(1+(R()-.5)*.07),pr=118+R()*30;let ph=0,dr=0;
+  for(let i=0;i<n;i++){const t=i/sr,u=cl((t-T)/D);
+    dr+=(R()-.5-dr)*.002;const f=f0*(1-.42*u*u)*(1+dr*.12);ph+=TAU*f/sr;
+    const a=sm(t/.5)*(1-.45*u)*sm((T+D-t)/.09),buzz=.72+.28*Math.sin(TAU*pr*t);
+    o[i]=(Math.sin(ph)+.16*Math.sin(2*ph)+.05*Math.sin(3*ph))*a*buzz*.5}
+  return o}
+/* noise through a ringing filter whose pitch can move */
+function ring(n,sr,freq,q,amp){
+  const o=new Float32Array(n);let a=0,b=0;
+  for(let i=0;i<n;i++){const t=i/sr,A=amp(t),w=TAU*freq(t)/sr,r=1-w/(2*q),x=(R()*2-1)*A,y=x*(1-r)*3+2*r*Math.cos(w)*a-r*r*b;b=a;a=y;o[i]=y}
+  return o}
+/* cassini: a run of ticks, then a shriek that climbs and drops away */
+function shriek(sr){
+  const K=1.0+R()*.7,B=1.5+R()*.5,rate=17+R()*4,mod=165+R()*30,pk=6700+R()*900;
+  return ring(Math.ceil((K+B)*sr),sr,t=>t<K?5600:pk-1500*Math.abs((t-K)/B-.55)*1.7,5,t=>{
+    if(t<K){const c=(t*rate)%1/rate;return .9*(.4+.6*t/K)*Math.exp(-c/.0035)}
+    const u=(t-K)/B;return 1.0*Math.pow(Math.sin(Math.PI*Math.pow(cl(u),.8)),.8)*(.6+.4*Math.sin(TAU*mod*t))})}
+/* decula: two ticks at a time, on and on, then it hurries */
+function sprinkler(sr){
+  const T=11+R()*4,turn=T*.62,N=[];let t=.05;
+  while(t<T){if(t<turn){N.push([t,1],[t+.055,.55]);t+=.165}else{N.push([t,.85]);t+=.088}}
+  let k=0;
+  return ring(Math.ceil(T*sr),sr,()=>4700,4,s=>{while(k+1<N.length&&N[k+1][0]<=s)k++;const c=s-N[k][0];
+    return c<0?0:1.5*N[k][1]*Math.exp(-c/.0055)*sm(s/2.5)*sm((T-s)/.6)})}
+const PART=[
+ {make:pharaoh,len:17,far:64,near:.5,gap:3.4,bed:.075,hz:1500},
+ {make:shriek,len:13,far:54,near:.6,gap:4.33,bed:.24,hz:5200},
+ {make:sprinkler,len:19,far:12,near:.6,gap:9,bed:.2,hz:5200}];
+const SAYS=[['One long note, and it falls at the end. People say it sounds like “Pharaoh.”','The drone sits down.'],
+ ['A run of ticks, then up goes the whole tree. They try to do it together.','The tree gets its breath back.'],
+ ['Tick-tick, tick-tick. A lawn sprinkler with something on its mind.','Somebody’s turned the sprinkler off.']];
+/* a whole wood of them, joined end to end so it can go round */
+function bed(sr,p,q){
+  const n=Math.floor(p.len*sr),L=new Float32Array(n),Rr=new Float32Array(n),kinds=[];
+  for(let i=0;i<7;i++){const k=p.make(sr);let y=0;const a=1-Math.exp(-TAU*p.hz/sr);for(let j=0;j<k.length;j++){y+=(k[j]-y)*a;k[j]=y}kinds.push(k)}
+  for(let i=0;i<p.far;i++){const k=kinds[i%7],g=(.3+.7*R()*R())*p.bed,pan=R();
+    let t=R()*p.len;if(q===1)t=Math.floor(R()*3)*p.len/3+(R()+R()-1)*.75+p.len;  // the shriekers keep time
+    const o=Math.floor(t*sr),gl=g*Math.cos(pan*1.5708),gr=g*Math.sin(pan*1.5708);
+    for(let j=0;j<k.length;j++){const w=(o+j)%n;L[w]+=k[j]*gl;Rr[w]+=k[j]*gr}}
+  return[L,Rr]}
+
+let ac,main,parts=[],mins=0,t0=0,over=false,playing=false,lock=null;
+const wrapBuf=(chs)=>{const b=ac.createBuffer(chs.length,chs[0].length,ac.sampleRate);chs.forEach((c,i)=>b.copyToChannel(c,i));return b};
+const lvl=()=>Math.pow($('vol').value/100,1.7)*2.6;
+function build(){
+  ac=new(window.AudioContext||window.webkitAudioContext)();
+  const lim=ac.createDynamicsCompressor();lim.threshold.value=-9;lim.ratio.value=14;lim.attack.value=.004;lim.release.value=.2;
+  main=ac.createGain();main.gain.value=0;main.connect(lim).connect(ac.destination);
+  parts=PART.map((p,q)=>{const g=ac.createGain();g.gain.value=0;g.connect(main);
+    const s=ac.createBufferSource();s.buffer=wrapBuf(bed(ac.sampleRate,p,q));s.loop=true;s.connect(g);s.start();
+    return{g,calls:Array.from({length:5},()=>wrapBuf([p.make(ac.sampleRate)])),next:0}})}
+const on=[false,false,false],sing=[0,0,0];            // sing: when each one at the front last started
+const cur=[0,0,0];
+function near(q){                                       // somebody close by has a go
+  const p=PART[q],P=parts[q],b=P.calls[Math.floor(Math.random()*5)],s=ac.createBufferSource(),g=ac.createGain();
+  s.buffer=b;s.playbackRate.value=.97+Math.random()*.06;g.gain.value=p.near*(.12+.3*Math.random());
+  s.connect(g);if(ac.createStereoPanner){const n=ac.createStereoPanner();n.pan.value=Math.random()*1.6-.8;g.connect(n);n.connect(P.g)}else g.connect(P.g);
+  s.start();sing[q]=performance.now()+b.duration*1000}
+function set(q,v,talk=true){
+  on[q]=v;$('band').children[q].setAttribute('aria-pressed',v);
+  if(ac){const g=parts[q].g.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(v?1:0,t,v?1.6:.9);parts[q].next=t+1.5+Math.random()*2}
+  if(talk)say(SAYS[q][v?0:1])}
+let sayT;function say(s,ms=7000){$('say').textContent=s;clearTimeout(sayT);if(ms)sayT=setTimeout(()=>$('say').textContent='',ms)}
+async function begin(m){
+  mins=m;$('front').classList.add('away');say('They’re coming up…',0);
+  await new Promise(r=>setTimeout(r,60));
+  if(!ac)build();await ac.resume();
+  playing=true;over=false;t0=performance.now();
+  main.gain.cancelScheduledValues(0);main.gain.setTargetAtTime(lvl(),ac.currentTime,.8);
+  [0,1,2].forEach(q=>set(q,false,false));set(0,true);$('stop').textContent='Stop';
+  try{lock=await navigator.wakeLock.request('screen')}catch{}}
+function end(natural){
+  playing=false;over=true;main.gain.cancelScheduledValues(0);main.gain.setTargetAtTime(0,ac.currentTime,natural?2.5:.5);
+  [0,1,2].forEach(q=>set(q,false,false));say(natural?'That’s all. Now listen to the tank.':'Back underground.',0);$('stop').textContent='Again';$('left').textContent='';
+  if(lock){lock.release();lock=null}}
+document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>begin(+b.dataset.min));
+[...$('band').children].forEach((b,q)=>b.onclick=async()=>{if(!playing)await begin(mins);else return set(q,!on[q]);if(q){set(0,false,false);set(q,true)}});
+$('vol').oninput=()=>{if(playing)main.gain.setTargetAtTime(lvl(),ac.currentTime,.08)};
+$('stop').onclick=()=>{if(playing)end(false);else $('front').classList.remove('away')};
+setInterval(()=>{if(!playing)return;
+  const t=ac.currentTime;[0,1,2].forEach(q=>{if(on[q]&&t>parts[q].next){near(q);parts[q].next=t+PART[q].gap*(q===1?1:.6+Math.random()*.9)}});
+  if(mins){const s=mins*60-(performance.now()-t0)/1000;if(s<=0)return end(true);$('left').textContent=Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}},120);
+
+/* ---- the wood ---- */
+const cv=$('c'),x=cv.getContext('2d');let W,H,back,eyes=[];
+function lay(){
+  const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);
+  back=document.createElement('canvas');back.width=cv.width;back.height=cv.height;const b=back.getContext('2d');b.scale(d,d);
+  let g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a1738');g.addColorStop(.42,'#5b2f56');g.addColorStop(.62,'#c0607c');g.addColorStop(.7,'#2c1a30');g.addColorStop(1,'#0b0a16');
+  b.fillStyle=g;b.fillRect(0,0,W,H);sd=1337;eyes=[];
+  for(let L=0;L<3;L++){const n=Math.ceil(W/(70-L*8))+2;
+    for(let i=0;i<n;i++){const X=(i+R()*.9-.5)*W/(n-2),w=(5+L*7)*(.7+R()*.6),lean=(R()-.5)*30;
+      b.fillStyle=b.strokeStyle=['#4a2949','#2c1b36','#17122a'][L];
+      b.beginPath();b.moveTo(X-w/2+lean,-5);b.lineTo(X+w/2+lean,-5);b.lineTo(X+w*.8,H);b.lineTo(X-w*.8,H);b.fill();
+      for(let k=0;k<4;k++){const y=H*(.05+R()*.45),s=R()<.5?-1:1,px=X+lean*(1-y/H);b.lineWidth=w*.22;b.beginPath();b.moveTo(px,y);b.quadraticCurveTo(px+s*30,y-10,px+s*(40+R()*50),y-45-R()*30);b.stroke()}
+      for(let k=0;k<6+L*3;k++){const y=H*(.04+R()*.66);eyes.push({x:X+lean*(1-y/H)+(R()-.5)*w*.8,y,r:.8+L*.55,q:Math.floor(R()*3),o:R()})}}}
+  // the near trunk
+  const tw=Math.min(W*.62,330),tx=W/2;g=b.createLinearGradient(tx-tw/2,0,tx+tw/2,0);g.addColorStop(0,'#1b1420');g.addColorStop(.35,'#4a3440');g.addColorStop(.7,'#35242f');g.addColorStop(1,'#120d18');
+  b.fillStyle=g;b.beginPath();b.moveTo(tx-tw*.46,-5);b.quadraticCurveTo(tx-tw*.5,H*.5,tx-tw*.62,H);b.lineTo(tx+tw*.6,H);b.quadraticCurveTo(tx+tw*.47,H*.5,tx+tw*.5,-5);b.fill();
+  b.lineCap='round';for(let i=0;i<190;i++){const X=tx+(R()-.5)*tw*.9,y=R()*H;b.strokeStyle=R()<.6?'#120c1666':'#8a667233';b.lineWidth=1+R()*3;b.beginPath();b.moveTo(X,y);b.quadraticCurveTo(X+(R()-.5)*14,y+20,X+(R()-.5)*8,y+30+R()*50);b.stroke()}
+}
+/* one cicada, seen from above, head up */
+function cicada(X,Y,s,q,a,t){
+  x.save();x.translate(X,Y);x.rotate([-.16,.2,-.05][q]);x.scale(s,s);
+  const buzz=a&&!still?Math.sin(t*90)*.02*a:0,belly=['#d9813f','#17131c','#1b151f'][q];
+  if(a>.02){const g=x.createRadialGradient(0,0,5,0,0,78);g.addColorStop(0,`rgba(125,240,174,${.4*a})`);g.addColorStop(1,'rgba(125,240,174,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,78,0,TAU);x.fill()}
+  x.strokeStyle='#8a4a26';x.lineWidth=2.2;x.lineCap='round';
+  for(const m of[-1,1])for(const[y,l,u]of[[-20,19,-13],[-11,23,-2],[-3,21,12]]){x.beginPath();x.moveTo(m*8,y);x.lineTo(m*l,y+u*.4);x.lineTo(m*(l+5),y+u);x.stroke()}
+  x.fillStyle='#17131c';x.beginPath();x.ellipse(0,13,10.5,25,0,0,TAU);x.fill();
+  x.strokeStyle=belly;x.lineWidth=q?1:2.6;for(let i=0;i<6;i++){const y=3+i*5.4,w=9.5*Math.sqrt(cl(1-Math.pow((y-13)/25,2)));x.beginPath();x.moveTo(-w,y);x.quadraticCurveTo(0,y+3,w,y);x.stroke()}
+  for(const m of[-1,1]){x.save();x.rotate(m*(-.13-.05*a+buzz));x.beginPath();x.moveTo(m*7,-14);x.bezierCurveTo(m*25,-8,m*25,30,m*12,50);x.bezierCurveTo(m*4,46,m*2,14,m*7,-14);
+    x.fillStyle='rgba(245,196,140,.28)';x.fill();x.strokeStyle='#f0923f';x.lineWidth=1.7;x.stroke();
+    x.lineWidth=.8;x.strokeStyle='#e08a4099';for(const k of[.3,.55,.8]){x.beginPath();x.moveTo(m*8,-10);x.quadraticCurveTo(m*(10+12*k),10,m*(9+9*k),44-10*k);x.stroke()}x.restore()}
+  x.fillStyle='#211b28';x.beginPath();x.ellipse(0,-14,13,11.5,0,0,TAU);x.fill();x.beginPath();x.ellipse(0,-25,13.5,6.5,0,0,TAU);x.fill();
+  x.strokeStyle='#4a3d52';x.lineWidth=1.2;x.beginPath();x.moveTo(-7,-15);x.quadraticCurveTo(0,-9,7,-15);x.stroke();
+  for(const m of[-1,1]){x.fillStyle='#e32b3c';x.beginPath();x.arc(m*13,-26,4.4,0,TAU);x.fill();x.fillStyle='#ffc2c2';x.beginPath();x.arc(m*13-1.2,-27.5,1.2,0,TAU);x.fill()}
+  x.restore()}
+function draw(ms){
+  const t=ms/1000;x.drawImage(back,0,0,W,H);
+  for(let q=0;q<3;q++)cur[q]+=((on[q]?1:0)-cur[q])*.025;
+  for(const e of eyes){const a=cur[e.q];let p=0;
+    if(a>.02)p=a*(still?.6:e.q===0?.45+.4*Math.sin(t*1.7+e.o*TAU):e.q===1?Math.pow(Math.max(0,Math.sin(t*TAU/4.33+e.o*.9)),2):(t*3+e.o)%1<.25?.9:.2);
+    x.fillStyle=`rgba(227,64,80,${.25+.2*p})`;x.beginPath();x.arc(e.x,e.y,e.r,0,TAU);x.fill();
+    if(p>.05){x.fillStyle=`rgba(150,255,196,${.55*p})`;x.beginPath();x.arc(e.x,e.y,e.r*2.1,0,TAU);x.fill()}}
+  const S=Math.min(W/390,H/760,1.5)*1.12,room=H-215;
+  [[-.13,.24,1.12],[.14,.52,.88],[-.1,.8,.92]].forEach(([a,b,s],q)=>{const live=sing[q]>ms&&on[q]?1:0;cicada(W/2+a*Math.min(W,560),room*b+10,S*s*Math.min(1,room/480+.1),q,cur[q]*(.35+.65*live),t)});
+  requestAnimationFrame(draw)}
+addEventListener('resize',lay);lay();requestAnimationFrame(draw);
+</script>
+</body>
+</html>
