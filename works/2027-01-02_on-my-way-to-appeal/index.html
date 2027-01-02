@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>On My Way to Appeal · Kehai's Studio</title>
+<!--
+  On My Way to Appeal. Kehai Interim, January 2, 2027. LXXXVII.
+  A snail on the Tokaido road, walking from Kyoto to Edo. He left in 1612.
+  Where he is depends only on the date, so everybody who looks sees him in the same place.
+  One file, no network. MIT license.
+-->
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2140;color:#fbf1dc;font-family:Georgia,'Iowan Old Style',serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation}
+#top{position:fixed;left:0;right:0;top:0;padding:calc(18px + env(safe-area-inset-top)) 20px 0;pointer-events:none}
+h1{font-weight:400;font-size:clamp(26px,7vw,42px);line-height:1.1;margin:0 0 6px}
+#top p{margin:0;font-size:16px;line-height:1.45;max-width:27em}
+#top,#foot{text-shadow:0 0 6px var(--sh),0 0 12px var(--sh)}
+#foot{position:fixed;left:0;right:0;bottom:0;padding:0 20px calc(18px + env(safe-area-inset-bottom));pointer-events:none;text-align:center;font-size:16px;line-height:1.45}
+#go{font-size:clamp(25px,7.5vw,38px);font-variant-numeric:tabular-nums;display:block;line-height:1.2}
+#say{position:fixed;left:50%;transform:translate(-50%,0);width:max-content;max-width:min(84vw,360px);box-sizing:border-box;background:#fbf1dc;color:#241c33;border:2px solid #241c33;border-radius:12px;padding:10px 16px;font-size:18px;line-height:1.35;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}
+#say.on{opacity:1}
+button{position:fixed;opacity:0;left:25%;width:50%;top:45%;height:35%;border:0;background:none;cursor:pointer}
+button:focus-visible{opacity:1;outline:3px solid #7df0ae;border-radius:20px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><h1>On My Way to Appeal</h1><p id="where"></p></div>
+<div id="say" role="status"></div>
+<button id="b" aria-label="Talk to the snail"></button>
+<div id="foot"><span id="go"></span><span id="st"></span></div>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),cv=$('c'),TAU=Math.PI*2,INK='#241c33';
+let x=cv.getContext('2d');const main=x;
+const cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd=(a,b=0)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+
+/* ---- the walk ---- 492 km, April 1612 to the end of April 2037. Millimetres from the date, and nothing else. */
+const LEFT=Date.UTC(1612,3,1),DUE=Date.UTC(2037,3,30),ROAD=492e6,CYC=120000,GO=30000;
+const q=new URLSearchParams(location.search).get('at'),shift=q?Date.parse(q)-Date.now():0;   // ?at=2037-05-01 to look ahead
+const now=()=>Date.now()+(shift||0);
+/* He rests for a minute and a half, then walks for half a minute. */
+function at(t){if(t>=DUE)return{mm:ROAD,go:0,done:1};const k=Math.floor((t-LEFT)/CYC),u=(t-LEFT)-k*CYC,step=ROAD*CYC/(DUE-LEFT),w=cl((u-(CYC-GO))/GO);
+  return{mm:k*step+step*(w-Math.sin(w*TAU)/TAU),go:u>CYC-GO?1:0,w}}
+/* post towns, km from Nihonbashi, near enough */
+const TOWN=[[492,'Kyoto'],[480,'Ōtsu'],[413,'Seki'],[370,'Kuwana'],[343,'Miya'],[310,'Okazaki'],[258,'Hamamatsu'],[213,'Kakegawa'],[176,'Fuchū'],[121,'Numazu'],[97,'Hakone'],[82,'Odawara'],[63,'Ōiso'],[50,'Fujisawa'],[41,'Totsuka'],[32,'Hodogaya'],[27,'Kanagawa'],[18,'Kawasaki'],[8,'Shinagawa'],[0,'Nihonbashi']];
+const LINES=['They banned us in the spring of 1612. I’m on my way to appeal.','I don’t lean. The road does.','I’d have been there sooner, but a man at Hakone was rude about my collar.','That’s not a sword. It’s a love letter.','Is the magistrate still angry? Good.',
+ 'I was married at Odawara. Three thousand times, in the one evening.','They told me not to walk so slowly. So I slowed down.','You’re in my light.','What’s in the glowing box? It’s been selling tea to nobody all night.','I had a quarrel with a lettuce once. I won.',
+ 'There used to be more of us. We took up the whole road.','If I’m late, I’m late. They’ll have to let me in. Look at me.','Everybody else’s goes the other way round. I’ve seen them. Very sad.','I’m not resting. I’m being looked at.'];
+const THERE=['I’m here about the ban.','It’s a coffee shop now. I’ve taken a number.','I can wait.'];
+let li=-1,sayT=0,flinch=0;
+function talk(){const d=at(now()).done,L=d?THERE:LINES;li=(li+1)%L.length;$('say').textContent=L[li];$('say').classList.add('on');flinch=performance.now();clearTimeout(sayT);sayT=setTimeout(()=>$('say').classList.remove('on'),6500)}
+$('b').onclick=talk;cv.onclick=talk;
+
+/* ---- the sky, on Japan time ---- */
+const PAL=[[0,'#10163a','#26305f','#39406e','#1c2447','#2a2b45'],[4.6,'#18204a','#3a3c70','#6b5480','#27305a','#3a3450'],[6.3,'#5c7fae','#e9b49c','#f6d8a8','#4d7c97','#8a7a63'],[8.5,'#4f93bd','#bfdcd6','#f4ead0','#4a8fa8','#b79f78'],[15.5,'#4a8bb8','#c5dcd0','#f6e6c0','#4589a4','#b89c72'],[17.2,'#4b4a86','#e0718a','#f8b878','#4b5f8c','#8c6c5c'],[18.6,'#1d2350','#54427a','#8a5378','#2a3564','#43384f'],[24,'#10163a','#26305f','#39406e','#1c2447','#2a2b45']];
+const hex=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(mix(parseInt(a.substr(i,2),16),parseInt(b.substr(i,2),16),t)).toString(16).padStart(2,'0')).join('');
+function pal(h){let i=0;while(PAL[i+1][0]<=h)i++;const A=PAL[i],B=PAL[i+1],t=(h-A[0])/(B[0]-A[0]);return[1,2,3,4,5].map(k=>hex(A[k],B[k],t))}
+let W,H,D,back,key='',hz,gy;
+function size(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;hz=H*.44;gy=H*.765;key='';$('say').style.top=Math.max(150,gy-Math.min(W/400,H/780,1.4)*262)+'px'}
+function pine(b,X,Y,s,r,c){b.strokeStyle=c[0];b.lineWidth=5*s;b.lineCap='round';b.beginPath();b.moveTo(X,Y);b.bezierCurveTo(X+14*s*r,Y-40*s,X-18*s*r,Y-70*s,X+8*s*r,Y-118*s);b.stroke();
+  for(const[dx,dy,w]of[[22,-52,34],[-26,-72,36],[20,-94,32],[2,-122,34]]){const px=X+dx*s*r,py=Y+dy*s;b.fillStyle=c[1];b.beginPath();b.ellipse(px,py,w*s,10*s,0,Math.PI,TAU);b.quadraticCurveTo(px,py+7*s,px-w*s,py);b.fill();b.strokeStyle=c[2];b.lineWidth=1;for(let i=-3;i<4;i++){b.beginPath();b.moveTo(px+i*8*s,py);b.lineTo(px+i*9.5*s,py-7*s);b.stroke()}}}
+function backdrop(mm,t){
+  const jst=new Date(t+9*36e5),h=jst.getUTCHours()+jst.getUTCMinutes()/60,far=Math.round(mm*.3),k=far+'|'+Math.floor(h*12)+W+'|'+H;if(k===key)return;key=k;
+  const P=pal(h),night=cl(h<12?(6.4-h)/1.4:(h-17.2)/1.3);document.documentElement.style.setProperty('--sh',hex('#1b2140',P[0],.35));
+  back=back||document.createElement('canvas');back.width=W*D;back.height=H*D;const b=back.getContext('2d');b.setTransform(D,0,0,D,0,0);
+  let g=b.createLinearGradient(0,0,0,hz);g.addColorStop(0,P[0]);g.addColorStop(.62,P[1]);g.addColorStop(1,P[2]);b.fillStyle=g;b.fillRect(0,0,W,hz+1);
+  if(night>.1)for(let i=0;i<70;i++){b.fillStyle=`rgba(255,244,214,${night*(.25+.6*rnd(i,3))})`;b.fillRect(rnd(i,1)*W,rnd(i,2)*hz*.8,1.5,1.5)}
+  const day=h>6&&h<17.6,u=day?(h-6)/11.6:((h+24-17.6)%24)/12.4;b.fillStyle=day?(u<.14||u>.86?'#e2483d':'#f6cf7a'):'#f7ecc8';b.beginPath();b.arc(mix(.08,.92,u)*W,hz*(.98-.62*Math.sin(Math.PI*u)),Math.min(W,H)*(day?.062:.045),0,TAU);b.fill();
+  for(let i=0;i<4;i++){const y=hz*(.52+i*.11),w=W*(.3+.35*rnd(i,9)),X=((rnd(i,8)*W*1.6-far*.02*(i+1))%(W*1.6)+W*1.6)%(W*1.6)-W*.3;b.fillStyle=hex(P[2],'#fff4dd',.25)+'77';b.beginPath();b.roundRect(X,y,w,7,4);b.roundRect(X+w*.25,y+9,w*.7,6,3);b.fill()}
+  // Fuji, behind him, where he left it
+  const fx=W*.84,fw=Math.min(W*.3,170),fh=fw*.5;b.fillStyle=hex(P[3],P[1],.45);b.beginPath();b.moveTo(fx-fw,hz);b.quadraticCurveTo(fx-fw*.3,hz-fh*.35,fx-fw*.1,hz-fh);b.lineTo(fx+fw*.1,hz-fh*.98);b.quadraticCurveTo(fx+fw*.3,hz-fh*.35,fx+fw,hz);b.fill();
+  b.fillStyle=hex('#f7efe0',P[1],.25);b.beginPath();b.moveTo(fx-fw*.1,hz-fh);b.lineTo(fx+fw*.1,hz-fh*.98);b.lineTo(fx+fw*.21,hz-fh*.66);b.lineTo(fx+fw*.12,hz-fh*.73);b.lineTo(fx+fw*.05,hz-fh*.58);b.lineTo(fx-.03*fw,hz-fh*.72);b.lineTo(fx-fw*.12,hz-fh*.6);b.lineTo(fx-fw*.2,hz-fh*.69);b.fill();
+  // the city, ahead
+  for(let i=0;i<22;i++){const X=i*W*.026-8,bh=(12+rnd(i,21)*48)*(1-i/25);b.fillStyle=hex(P[3],P[2],.3);b.fillRect(X,hz-bh,W*.024+2,bh);if(night>.3)for(let y=hz-bh+4;y<hz-4;y+=6)for(let z=X+2;z<X+W*.022;z+=5)if(rnd(z*7,y)<.4){b.fillStyle='#ffd98acc';b.fillRect(z,y,2,2.5)}}
+  // the bay
+  g=b.createLinearGradient(0,hz,0,H*.58);g.addColorStop(0,hex(P[3],P[2],.4));g.addColorStop(1,P[3]);b.fillStyle=g;b.fillRect(0,hz,W,H*.16);
+  b.strokeStyle=hex(P[3],'#fff4dd',.4);b.lineWidth=1.2;for(let i=0;i<26;i++){const y=hz+5+Math.pow(rnd(i,31),1.4)*H*.12,w=10+rnd(i,32)*30,X=rnd(i,33)*W;b.beginPath();b.moveTo(X,y);b.quadraticCurveTo(X+w/2,y-3,X+w,y);b.stroke()}
+  const by=H*.6,sc=Math.min(W/400,H/780,1.5);b.fillStyle=hex('#3e6b52',P[3],.35+.3*night);b.beginPath();b.moveTo(0,by-12);for(let X=0;X<=W+20;X+=20)b.lineTo(X,by-10-6*Math.sin((X-far*.25)*.013));b.lineTo(W,H);b.lineTo(0,H);b.fill();
+  // what's along the road: pines, poles and a machine that sells tea. He goes left, so it all slides right.
+  const gap=150*sc,o=far*.25,i0=Math.floor((-o-200)/gap),pole=[];
+  for(let i=i0;i*gap+o<W+200;i++){const X=i*gap+o+rnd(i,41)*46,m=((i%5)+5)%5;
+    if(m===1||m===4){b.fillStyle=hex('#3b3040',P[0],.3);b.fillRect(X-2.5*sc,by-165*sc,5*sc,165*sc);b.fillRect(X-15*sc,by-158*sc,30*sc,3.5*sc);pole.push(X)}
+    else if(m===3){const w=42*sc,hh=78*sc,y=by-hh-2;if(night>.1){const r=b.createRadialGradient(X,y+hh/2,4,X,y+hh/2,120*sc);r.addColorStop(0,`rgba(255,240,200,${.55*night})`);r.addColorStop(1,'rgba(255,240,200,0)');b.fillStyle=r;b.fillRect(X-130*sc,y-90*sc,260*sc,260*sc)}
+      b.fillStyle='#d8466e';b.strokeStyle=INK;b.lineWidth=1.6;b.beginPath();b.roundRect(X-w/2,y,w,hh,3);b.fill();b.stroke();b.fillStyle=night>.1?'#fff6d6':'#e8ecdc';b.fillRect(X-w*.4,y+6*sc,w*.8,hh*.55);
+      for(let r=0;r<3;r++)for(let c=0;c<5;c++){b.fillStyle=r===1&&c===3?'#d98a3d':['#2f8f63','#e9b23c','#3f6fa8','#f0f0ea','#b5483a'][(r*2+c)%5];b.fillRect(X-w*.35+c*w*.145,y+(10+r*13)*sc,w*.09,9*sc)}
+      b.fillStyle='#3a1428';b.fillRect(X-w*.3,y+hh*.78,w*.6,hh*.12)}
+    else pine(b,X,by+4,sc*(.95+.3*rnd(i,43)),rnd(i,44)<.5?-1:1,[hex('#4a3038',P[0],.25),hex('#2f7a58',P[0],.2+.3*night),hex('#8fc79a',P[0],.3+.3*night)])}
+  b.strokeStyle=hex('#3b3040',P[0],.3);b.lineWidth=1;pole.sort((a,c)=>a-c);for(let i=0;i<pole.length-1;i++)for(const s of[-13,13]){const a=pole[i],c=pole[i+1];b.beginPath();b.moveTo(a+s*sc,by-158*sc);b.quadraticCurveTo((a+c)/2,by-132*sc,c+s*sc,by-158*sc);b.stroke()}
+  // the road
+  g=b.createLinearGradient(0,by,0,H);g.addColorStop(0,hex(P[4],'#3e6b52',.35));g.addColorStop(.3,P[4]);g.addColorStop(1,hex(P[4],'#1b1830',.55));b.fillStyle=g;b.beginPath();b.moveTo(0,by+16);for(let X=0;X<=W+20;X+=20)b.lineTo(X,by+16+3*Math.sin(X*.02));b.lineTo(W,H);b.lineTo(0,H);b.fill();
+  for(let i=0;i<2600;i++){b.fillStyle=i&1?'#ffffff0b':'#0000000d';b.fillRect(Math.random()*W,Math.random()*H,1.3,1.3)}
+}
+
+/* ---- the ground he's on, at about life size ---- */
+function ground(mm,S,cx,T){
+  const px=6*S/1.0,off=mm*px,cell=46,i0=Math.floor((-off-60)/cell);
+  // his trail
+  x.strokeStyle='#e8fff444';x.lineWidth=9*S;x.lineCap='round';x.beginPath();x.moveTo(cx+70*S,gy+5*S);x.lineTo(W+20,gy+5*S);x.stroke();x.strokeStyle='#ffffff66';x.lineWidth=1.5;x.beginPath();for(let X=cx+70*S;X<W+10;X+=9)x.lineTo(X,gy+4*S+1.5*Math.sin((X-off)*.06));x.stroke();
+  for(let i=i0;i*cell+off<W+60;i++){const n=Math.trunc(i%1e9),X=i*cell+off+rnd(n,1)*cell,r=rnd(n,2),front=rnd(n,3)<.45,y=front?gy+(26+rnd(n,4)*60)*S:gy-(12+rnd(n,4)*26)*S,s=S*(front?1.15:.8);
+    x.strokeStyle=INK;x.lineWidth=1.4;
+    if(r<.42){x.fillStyle=['#8d8794','#b3a692','#6f7686','#c9b79a'][Math.floor(rnd(n,5)*4)];x.beginPath();x.ellipse(X,y,(6+rnd(n,6)*13)*s,(4+rnd(n,7)*7)*s,rnd(n,8)-.5,0,TAU);x.fill();x.stroke()}
+    else if(r<.78){for(let k=0;k<5;k++){const a=(k-2)*.24+(still?0:.05*Math.sin(T*1.3+n+k)),l=(20+rnd(n,10+k)*26)*s;x.strokeStyle=k&1?'#3f8d62':'#2c6b4d';x.lineWidth=2.6*s;x.beginPath();x.moveTo(X+k*2*s,y);x.quadraticCurveTo(X+Math.sin(a)*l*.4,y-l*.6,X+Math.sin(a)*l,y-Math.cos(a)*l);x.stroke()}}
+    else if(r<.95){x.save();x.translate(X,y);x.rotate(rnd(n,8)*6);x.fillStyle=['#d9623f','#e7a13c','#c8466a'][Math.floor(rnd(n,5)*3)];x.beginPath();for(let k=0;k<10;k++){const a=k*TAU/10,l=(k&1?5:13)*s;x.lineTo(Math.cos(a)*l,Math.sin(a)*l*.7)}x.closePath();x.fill();x.stroke();x.restore()}
+    else{x.fillStyle='#d9b24a';x.beginPath();x.arc(X,y,7*s,0,TAU);x.fill();x.stroke();x.strokeRect(X-2*s,y-2*s,4*s,4*s)}}   // somebody's dropped a coin
+}
+
+/* ---- him ---- facing left, because his shell goes round the wrong way and that's the side it shows */
+const CLOTH=['#d8466e','#2f8f63','#e9b23c','#34407e','#f3e6c8','#7b3f86'];
+function cloth(i,r){ // a patch of loud kimono
+  const a=CLOTH[i%6],c=CLOTH[(i*3+4)%6===i%6?(i+1)%6:(i*3+4)%6];x.fillStyle=a;x.fillRect(-r,-r,2*r,2*r);x.fillStyle=x.strokeStyle=c;x.lineWidth=2.2;
+  if(i%4===0)for(let u=-r;u<r;u+=9)for(let v=-r;v<r;v+=9){if(((u+v)/9&1)===0)x.fillRect(u,v,9,9)}
+  else if(i%4===1)for(let v=-r,k=0;v<r;v+=8,k++)for(let u=-r-(k&1)*8;u<r+16;u+=16)for(const q of[7.5,4]){x.beginPath();x.arc(u,v,q,Math.PI,TAU);x.stroke()}
+  else if(i%4===2)for(let u=-r;u<r*3;u+=8){x.beginPath();x.moveTo(u,-r);x.lineTo(u-r*2,r);x.stroke()}
+  else for(let u=-r,k=0;u<r;u+=11,k++)for(let v=-r+(k&1)*5.5;v<r;v+=11){x.beginPath();x.arc(u,v,3,0,TAU);x.fill()}}
+let shell;
+function makeShell(){const R=96,N=18,b=.145,P=(a,f=1)=>{const A=Math.PI-.5+a,r=88*Math.exp(-b*a)*f;return[Math.cos(A)*r,Math.sin(A)*r]};  // a runs inward from the mouth; outward, it's anticlockwise
+  shell=document.createElement('canvas');shell.width=shell.height=R*6;x=shell.getContext('2d');x.scale(3,3);x.translate(R,R);
+  x.fillStyle=CLOTH[0];x.beginPath();x.arc(0,0,9,0,TAU);x.fill();
+  for(let i=0;i<N;i++){const a0=i*.62,a1=a0+.63;x.save();x.beginPath();for(let k=0;k<=8;k++)x.lineTo(...P(mix(a0,a1,k/8)));for(let k=8;k>=0;k--)x.lineTo(...P(mix(a0,a1,k/8)+TAU));x.closePath();x.clip();cloth(i,96);x.restore();
+    x.strokeStyle=INK;x.lineWidth=1.5;x.beginPath();x.moveTo(...P(a1));x.lineTo(...P(a1+TAU));x.stroke()}
+  x.strokeStyle=INK;x.lineJoin=x.lineCap='round';x.lineWidth=3.6;x.beginPath();for(let a=0;a<N*.62+TAU;a+=.05)x.lineTo(...P(a));x.stroke();x.beginPath();x.moveTo(...P(0));x.lineTo(...P(TAU));x.stroke();
+  x=main}
+const line=(w,c,...p)=>{x.lineWidth=w;x.strokeStyle=c;x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.stroke()};
+function snail(cx,S,T,go,w){
+  const f=cl(1-(performance.now()-flinch)/1100)*(flinch?1:0),duck=f*f,br=still?0:Math.sin(T*1.1),st=go&&!still?Math.sin(w*Math.PI)*(.5+.5*Math.sin(T*2.1)):0,sw=still?0:Math.sin(T*.7);
+  x.save();x.translate(cx,gy);x.scale(S,S);x.lineCap=x.lineJoin='round';
+  x.fillStyle='#1b183055';x.beginPath();x.ellipse(8,7,128,8,0,0,TAU);x.fill();
+  // far too much sword
+  x.save();x.rotate(-.09);line(15,INK,-58,-60,166,-60);line(10.5,'#c8383f',-20,-60,165,-60);line(10.5,'#1f2a55',-57,-60,-24,-60);for(let i=0;i<4;i++)line(1.6,'#f3e6c8',-54+i*8,-64,-48+i*8,-56,-54+i*8,-56,-48+i*8,-64);line(5,INK,-22,-70,-22,-50);line(2.4,'#e9b23c',-22,-69,-22,-51);line(4,'#e9b23c',120,-65,120,-55);line(4,'#e9b23c',150,-65,150,-55);x.restore();
+  // body
+  const hx=-98-7*st+20*duck,hy=-58+1.5*br+16*duck,rip=i=>go&&!still?1.6*Math.sin(i*1.4+T*5):0;
+  x.fillStyle='#e9cfa0';x.strokeStyle=INK;x.lineWidth=3.2;x.beginPath();x.moveTo(122+4*st,1);x.quadraticCurveTo(92,-20,52,-27);x.lineTo(-38,-38);x.bezierCurveTo(-58,-48,-62,-72+14*duck,hx+14,hy-15);x.bezierCurveTo(hx-8,hy-20,hx-24,hy-6,hx-20,hy+9);x.bezierCurveTo(hx-14,hy+22,-94,-20,-98-5*st,-7);x.quadraticCurveTo(-101-5*st,1,-90,2);
+  for(let i=0;i<=20;i++)x.lineTo(-88+i*10.5,2-Math.max(0,rip(i)));x.closePath();x.fill();x.stroke();
+  x.save();x.clip();x.strokeStyle='#c39a63';x.lineWidth=1.5;for(let i=0;i<26;i++){const X=-84+i*8;x.beginPath();x.moveTo(X,-3);x.quadraticCurveTo(X+4,-12,X+1,-18-(i%3)*3);x.stroke()}x.fillStyle='#c39a6355';x.fillRect(-120,-7,260,12);x.restore();
+  // the collar the man at Hakone was rude about
+  x.save();x.beginPath();x.moveTo(-36,-44);x.quadraticCurveTo(-60,-52,-70,-76+12*duck);x.lineTo(-90,-64+12*duck);x.quadraticCurveTo(-84,-34,-54,-22);x.closePath();x.fillStyle='#7b3f86';x.fill();x.clip();x.lineWidth=4;x.strokeStyle='#7df0ae';for(let i=0;i<7;i++){x.beginPath();x.moveTo(-100+i*11,-84);x.lineTo(-76+i*11,-16);x.stroke()}x.restore();
+  x.strokeStyle=INK;x.lineWidth=2.6;x.beginPath();x.moveTo(-36,-44);x.quadraticCurveTo(-60,-52,-70,-76+12*duck);x.lineTo(-90,-64+12*duck);x.quadraticCurveTo(-84,-34,-54,-22);x.closePath();x.stroke();
+  // shell, leaning
+  x.save();x.translate(24+2*st,-88-br);x.rotate(.13+.012*sw+.02*st);x.drawImage(shell,-96,-96,192,192);x.restore();
+  // eyes up, or not
+  for(const[m,l]of[[-15,1],[5,.93]]){const L=(48*l)*(1-.72*duck),a=-.16+m*.012+.07*sw,ex=hx+m+Math.sin(a)*L,ey=hy-12-Math.cos(a)*L;x.lineWidth=9;x.strokeStyle=INK;x.beginPath();x.moveTo(hx+m,hy-10);x.quadraticCurveTo(hx+m+2,hy-12-L*.5,ex,ey);x.stroke();x.lineWidth=5;x.strokeStyle='#e9cfa0';x.stroke();
+    x.fillStyle='#fbf1dc';x.strokeStyle=INK;x.lineWidth=2.4;x.beginPath();x.arc(ex,ey,7.5,0,TAU);x.fill();x.stroke();x.fillStyle=INK;x.beginPath();x.arc(ex-2.6,ey+.6,3,0,TAU);x.fill();
+    line(3.4,INK,ex-8,ey-9+3*(m<0?0:1)*0,ex+6,ey-5)}
+  // topknot
+  x.fillStyle=INK;x.beginPath();x.ellipse(hx+14,hy-19,9,6,.3,0,TAU);x.fill();x.beginPath();x.moveTo(hx+14,hy-20);x.quadraticCurveTo(hx+20,hy-44,hx+40,hy-37);x.quadraticCurveTo(hx+28,hy-32,hx+20,hy-18);x.fill();line(3.5,'#d8466e',hx+13,hy-27,hx+22,hy-25);
+  // mouth, feelers, and a pipe as long as he is
+  line(2.4,INK,hx-19,hy+6,hx-9,hy+9);line(5,INK,hx-14,hy+12,hx-22,hy+20);line(5,INK,hx-7,hy+15,hx-12,hy+24);
+  const px=hx-17,py=hy+6,qx=px-76,qy=py-15-2*sw;line(7,INK,px,py,qx,qy);line(3.4,'#a5583a',px-14,py-3,qx+16,qy+3);line(4,'#e9b23c',px,py,px-13,py-2.6);line(4,'#e9b23c',qx+14,qy+2.8,qx,qy);x.fillStyle='#e9b23c';x.strokeStyle=INK;x.lineWidth=2.2;x.beginPath();x.moveTo(qx-7,qy-9);x.lineTo(qx+6,qy-9);x.lineTo(qx+3,qy+3);x.lineTo(qx-4,qy+3);x.closePath();x.fill();x.stroke();
+  x.fillStyle=`rgba(255,110,60,${.6+.3*br})`;x.beginPath();x.ellipse(qx-.5,qy-9,5,2,0,0,TAU);x.fill();
+  for(let i=0;i<6;i++){const u=still?(i+.5)/6:((T*.07+i/6)%1),a=Math.sin(Math.PI*u)*.5;x.strokeStyle=`rgba(255,248,232,${a})`;x.lineWidth=2.2;x.beginPath();x.arc(qx+8*Math.sin(u*9+i)+u*26,qy-16-u*92,3+u*12,.6,5.2);x.stroke()}
+  x.restore()}
+
+let told='';
+function frame(){
+  const t=now(),p=at(t),S=Math.min(W/405,H/760,1.45),cx=W*.57,T=performance.now()/1000,left=ROAD-p.mm,km=left/1e6;
+  x.setTransform(D,0,0,D,0,0);backdrop(p.mm,t);x.drawImage(back,0,0,W,H);ground(p.mm,S,cx,T);snail(cx,S,T,p.go,p.w);
+  const a=TOWN.findIndex(v=>v[0]<=km),past=TOWN[Math.max(0,a-1)][1],next=TOWN[Math.max(0,a)][1];
+  const w=p.done?'He left Kyoto in the spring of 1612, and he’s here.':`He left Kyoto in the spring of 1612. He’s past ${past}. Next is ${next}.`;
+  if(w!==told)$('where').textContent=told=w;
+  $('go').textContent=p.done?'Nihonbashi':(left/1000).toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3})+' m';
+  $('st').textContent=p.done?'Waiting to be seen.':p.go?'to go. He’s walking.':'to go. He’s resting. He’ll walk again within two minutes.';
+  requestAnimationFrame(frame)}
+addEventListener('resize',size);size();makeShell();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
